@@ -6,6 +6,7 @@ import '../../models/budget_model.dart';
 import '../../models/transaction_model.dart';
 import '../../providers/budget_provider.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/transaction_provider.dart';
 import '../../utils/currency_formatter.dart';
 
 class BudgetScreen extends StatefulWidget {
@@ -20,8 +21,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Rencana Budget')),
-      body: Consumer<BudgetProvider>(
-        builder: (context, budgetProvider, child) {
+      body: Consumer2<BudgetProvider, TransactionProvider>(
+        builder: (context, budgetProvider, transactionProvider, child) {
           if (budgetProvider.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -61,7 +62,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 SizedBox(height: MediaQuery.of(context).size.width * 0.03),
             itemBuilder: (context, index) {
               final budget = budgetProvider.budgets[index];
-              return _buildBudgetCard(budget, budgetProvider);
+              return _buildBudgetCard(
+                budget,
+                budgetProvider,
+                transactionProvider,
+              );
             },
           );
         },
@@ -80,17 +85,22 @@ class _BudgetScreenState extends State<BudgetScreen> {
     );
   }
 
-  Widget _buildBudgetCard(BudgetModel budget, BudgetProvider budgetProvider) {
+  Widget _buildBudgetCard(
+    BudgetModel budget,
+    BudgetProvider budgetProvider,
+    TransactionProvider transactionProvider,
+  ) {
     final screenWidth = MediaQuery.of(context).size.width;
-    return FutureBuilder<double>(
-      future: budgetProvider.getExpenseByCategory(
-        budget.category,
-        DateTime.now(),
-      ),
-      builder: (context, snapshot) {
-        final expense = snapshot.data ?? 0.0;
+    return Builder(
+      builder: (context) {
+        final expense = transactionProvider.getExpenseByCategorySync(
+          budget.category,
+          DateTime.now(),
+        );
         final remaining = budget.amountLimit - expense;
-        final percentage = (expense / budget.amountLimit * 100).clamp(0, 100);
+        final percentage = budget.amountLimit > 0
+            ? (expense / budget.amountLimit * 100).clamp(0, 100)
+            : 0.0;
 
         Color progressColor;
         if (percentage >= 100) {

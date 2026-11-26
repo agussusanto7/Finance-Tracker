@@ -11,7 +11,7 @@ class CategoryProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
 
   CategoryProvider() {
-    loadCategories();
+    Future.microtask(loadCategories);
   }
 
   Future<void> loadCategories() async {

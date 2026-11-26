@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -53,9 +54,28 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppConstants.paddingLarge),
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Kembali'),
+                      ElevatedButton.icon(
+                        onPressed: () => userProvider.loadUser(),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Muat Ulang Profil'),
+                      ),
+                      const SizedBox(height: AppConstants.paddingSmall),
+                      TextButton(
+                        onPressed: () async {
+                          try {
+                            await FirebaseAuth.instance.signOut();
+                            await GoogleSignIn().signOut();
+                          } catch (_) {}
+                          await userProvider.logout();
+                          if (context.mounted) {
+                            Navigator.of(context, rootNavigator: true)
+                                .pushNamedAndRemoveUntil(
+                                  '/splash',
+                                  (route) => false,
+                                );
+                          }
+                        },
+                        child: const Text('Login Ulang'),
                       ),
                     ],
                   ),
@@ -177,6 +197,41 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('Ubah PIN'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showChangePinDialog(context, userProvider),
+            ),
+            const Divider(height: 1),
+            Builder(
+              builder: (context) {
+                final uid = userProvider.firebaseUid;
+                Future<void> copyUid() async {
+                  if (uid == null) return;
+                  await Clipboard.setData(ClipboardData(text: uid));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'UID disalin! Kirim /login_uid <UID> di bot Telegram',
+                        ),
+                      ),
+                    );
+                  }
+                }
+
+                return ListTile(
+                  leading: const Icon(Icons.fingerprint),
+                  title: const Text('UID Akun (Bot Telegram)'),
+                  subtitle: Text(
+                    uid ?? 'Belum login Firebase',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.copy),
+                    tooltip: 'Salin UID',
+                    onPressed: uid == null ? null : copyUid,
+                  ),
+                  onTap: uid == null ? null : copyUid,
+                );
+              },
             ),
           ],
         ),
@@ -349,33 +404,36 @@ class SettingsScreen extends StatelessWidget {
     required List<Widget> children,
     required bool isDarkMode,
   }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(
+    return Padding(
+      padding: const EdgeInsets.symmetric(
         horizontal: AppConstants.paddingMedium,
         vertical: AppConstants.paddingSmall,
       ),
-      decoration: BoxDecoration(
+      child: Material(
         color: isDarkMode ? const Color(0xFF1A1A1A) : Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
-        border: Border.all(
-          color: isDarkMode ? const Color(0xFF3D3D3D) : AppConstants.dividerColor,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppConstants.radiusMedium),
+          side: BorderSide(
+            color: isDarkMode ? const Color(0xFF3D3D3D) : AppConstants.dividerColor,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppConstants.paddingMedium),
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: isDarkMode ? Colors.white : AppConstants.textPrimary,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppConstants.paddingMedium),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: isDarkMode ? Colors.white : AppConstants.textPrimary,
+                ),
               ),
             ),
-          ),
-          ...children,
-        ],
+            ...children,
+          ],
+        ),
       ),
     );
   }
@@ -465,10 +523,7 @@ class SettingsScreen extends StatelessWidget {
     final pickedFile = await picker.pickImage(source: source, imageQuality: 80);
 
     if (pickedFile != null) {
-      final updatedUser = userProvider.user!.copyWith(
-        photoPath: pickedFile.path,
-      );
-      await userProvider.updateUser(updatedUser);
+      await userProvider.updatePhoto(pickedFile.path);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Foto profil berhasil diubah')),
@@ -623,6 +678,7 @@ class _ChangePinDialogState extends State<_ChangePinDialog> {
     if (newPin != confirmPin) {
       setState(() {
         _errorMessage = 'PIN baru tidak cocok';
+        _newPin.clear();
         _confirmPin.clear();
         _step = 1;
       });
@@ -763,7 +819,7 @@ class _ChangePinDialogState extends State<_ChangePinDialog> {
           _buildNumberRow([1, 2, 3]),
           _buildNumberRow([4, 5, 6]),
           _buildNumberRow([7, 8, 9]),
-          _buildNumberRow([null, 0, null]),
+          _buildNumberRow([null, 0, -1]),
         ],
       ),
     );
@@ -779,6 +835,9 @@ class _ChangePinDialogState extends State<_ChangePinDialog> {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: numbers.map((number) {
           if (number == null) {
+            return const SizedBox(width: 72, height: 72);
+          }
+          if (number == -1) {
             return _buildDeleteButton();
           }
           return _buildNumberButton(number.toString());

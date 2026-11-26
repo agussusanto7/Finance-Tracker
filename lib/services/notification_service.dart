@@ -10,8 +10,14 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
+  Future<void>? _initFuture;
 
-  Future<void> init() async {
+  Future<void> init() {
+    if (_isInitialized) return Future.value();
+    return _initFuture ??= _doInit();
+  }
+
+  Future<void> _doInit() async {
     if (_isInitialized) return;
 
     // Initialize timezone
@@ -45,6 +51,7 @@ class NotificationService {
   }
 
   Future<bool> requestPermissions() async {
+    await init();
     bool? androidResult = await _notificationsPlugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
@@ -70,6 +77,7 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    await init();
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'finance_tracker_channel',
       'Finance Tracker Notifications',
@@ -96,6 +104,7 @@ class NotificationService {
     required int hour,
     required int minute,
   }) async {
+    await init();
     await _notificationsPlugin.zonedSchedule(
       id: id,
       title: title,

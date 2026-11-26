@@ -73,7 +73,7 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
     filtered = filtered
         .where(
           (t) =>
-              t.date.isAfter(start) &&
+              (t.date.isAfter(start) || t.date.isAtSameMomentAs(start)) &&
               (t.date.isBefore(end) || t.date.isAtSameMomentAs(end)),
         )
         .toList();

@@ -261,54 +261,50 @@ class _StatisticsScreenState extends State<StatisticsScreen>
   Widget _buildSummaryCards(BuildContext context) {
     return Consumer<TransactionProvider>(
       builder: (context, provider, child) {
-        return FutureBuilder(
-          future: _getPeriodData(provider),
-          builder: (context, AsyncSnapshot<Map<String, double>> snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return _buildLoadingCards(context);
-            }
+        if (provider.isLoading && provider.transactions.isEmpty) {
+          return _buildLoadingCards(context);
+        }
 
-            final income = snapshot.data?['income'] ?? 0.0;
-            final expense = snapshot.data?['expense'] ?? 0.0;
-            final balance = income - expense;
+        final data = _getPeriodDataSync(provider);
+        final income = data['income'] ?? 0.0;
+        final expense = data['expense'] ?? 0.0;
+        final balance = income - expense;
 
-            return Column(
+        return Column(
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildSummaryCard(
-                        context: context,
-                        title: 'Pemasukan',
-                        amount: income,
-                        color: AppConstants.successColor,
-                        icon: Icons.arrow_downward_rounded,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildSummaryCard(
-                        context: context,
-                        title: 'Pengeluaran',
-                        amount: expense,
-                        color: AppConstants.errorColor,
-                        icon: Icons.arrow_upward_rounded,
-                      ),
-                    ),
-                  ],
+                Expanded(
+                  child: _buildSummaryCard(
+                    context: context,
+                    title: 'Pemasukan',
+                    amount: income,
+                    color: AppConstants.successColor,
+                    icon: Icons.arrow_downward_rounded,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                _buildSummaryCard(
-                  context: context,
-                  title: 'Saldo',
-                  amount: balance,
-                  color: AppConstants.primaryColor,
-                  icon: Icons.account_balance_wallet_rounded,
-                  isFullWidth: true,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildSummaryCard(
+                    context: context,
+                    title: 'Pengeluaran',
+                    amount: expense,
+                    color: AppConstants.errorColor,
+                    icon: Icons.arrow_upward_rounded,
+                  ),
                 ),
               ],
-            );
-          },
+            ),
+            const SizedBox(height: 12),
+            _buildSummaryCard(
+              context: context,
+              title: 'Saldo',
+              amount: balance,
+              color: AppConstants.primaryColor,
+              icon: Icons.account_balance_wallet_rounded,
+              isFullWidth: true,
+            ),
+          ],
         );
       },
     );
@@ -482,17 +478,12 @@ class _StatisticsScreenState extends State<StatisticsScreen>
               const SizedBox(height: 10),
               SizedBox(
                 height: 220,
-                child: _selectedPeriod == 0
-                    ? FutureBuilder<List<Map<String, double>>>(
-                        future: _getWeeklyDailyData(provider),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          final data = snapshot.data ?? [];
+                child: provider.isLoading && provider.transactions.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : _selectedPeriod == 0
+                    ? Builder(
+                        builder: (context) {
+                          final data = _getWeeklyDailyDataSync(provider);
                           final labels = [
                             'Sen',
                             'Sel',
@@ -502,7 +493,6 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                             'Sab',
                             'Min',
                           ];
-                          final now = _currentDate;
                           return _buildLineChart(
                             context: context,
                             data: data,
@@ -514,16 +504,9 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                         },
                       )
                     : _selectedPeriod == 1
-                    ? FutureBuilder<List<Map<String, double>>>(
-                        future: _getMonthlyDailyData(provider),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          final data = snapshot.data ?? [];
+                    ? Builder(
+                        builder: (context) {
+                          final data = _getMonthlyDailyDataSync(provider);
                           final now = _currentDate;
                           final daysInMonth = DateTimeRange(
                             start: DateTime(now.year, now.month, 1),
@@ -549,16 +532,9 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           );
                         },
                       )
-                    : FutureBuilder<List<Map<String, double>>>(
-                        future: _getYearlyMonthlyData(provider),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          final data = snapshot.data ?? [];
+                    : Builder(
+                        builder: (context) {
+                          final data = _getYearlyMonthlyDataSync(provider);
                           final labels = [
                             'Jan',
                             'Feb',
@@ -942,84 +918,105 @@ class _StatisticsScreenState extends State<StatisticsScreen>
     return chartWidget;
   }
 
-  Future<List<Map<String, double>>> _getWeeklyDailyData(
+  List<Map<String, double>> _getWeeklyDailyDataSync(
     TransactionProvider provider,
-  ) async {
+  ) {
     final now = _currentDate;
     final startOfWeek = DateTime(
       now.year,
       now.month,
       now.day,
     ).subtract(Duration(days: now.weekday - 1));
+    final endOfWeek = startOfWeek
+        .add(const Duration(days: 7))
+        .subtract(const Duration(milliseconds: 1));
+    final startUtc = DateTime.utc(
+      startOfWeek.year,
+      startOfWeek.month,
+      startOfWeek.day,
+    );
+    final transactions = provider.getTransactionsByDateRangeSync(
+      startOfWeek,
+      endOfWeek,
+    );
 
-    final List<Map<String, double>> result = [];
-    for (int i = 0; i < 7; i++) {
-      final dayStart = startOfWeek.add(Duration(days: i));
-      final dayEnd = dayStart.add(const Duration(days: 1));
-      final transactions = await provider.getTransactionsByDateRange(
-        dayStart,
-        dayEnd,
-      );
-      final income = transactions
-          .where((t) => t.type == TransactionType.income)
-          .fold<double>(0, (sum, t) => sum + t.amount);
-      final expense = transactions
-          .where((t) => t.type == TransactionType.expense)
-          .fold<double>(0, (sum, t) => sum + t.amount);
-      result.add({'income': income, 'expense': expense});
+    final result = List.generate(
+      7,
+      (_) => {'income': 0.0, 'expense': 0.0},
+    );
+    for (final t in transactions) {
+      final txUtc = DateTime.utc(t.date.year, t.date.month, t.date.day);
+      final dayIndex = txUtc.difference(startUtc).inDays;
+      if (dayIndex >= 0 && dayIndex < 7) {
+        if (t.type == TransactionType.income) {
+          result[dayIndex]['income'] =
+              (result[dayIndex]['income'] ?? 0) + t.amount;
+        } else {
+          result[dayIndex]['expense'] =
+              (result[dayIndex]['expense'] ?? 0) + t.amount;
+        }
+      }
     }
     return result;
   }
 
-  Future<List<Map<String, double>>> _getMonthlyDailyData(
+  List<Map<String, double>> _getMonthlyDailyDataSync(
     TransactionProvider provider,
-  ) async {
+  ) {
     final now = _currentDate;
     final startOfMonth = DateTime(now.year, now.month, 1);
-    final daysInMonth = DateTime(
-      now.year,
-      now.month + 1,
-      1,
-    ).difference(startOfMonth).inDays;
+    final endOfMonth = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+    final daysInMonth = endOfMonth.day;
+    final transactions = provider.getTransactionsByDateRangeSync(
+      startOfMonth,
+      endOfMonth,
+    );
 
-    final List<Map<String, double>> result = [];
-    for (int i = 0; i < daysInMonth; i++) {
-      final dayStart = startOfMonth.add(Duration(days: i));
-      final dayEnd = dayStart.add(const Duration(days: 1));
-      final transactions = await provider.getTransactionsByDateRange(
-        dayStart,
-        dayEnd,
-      );
-      final income = transactions
-          .where((t) => t.type == TransactionType.income)
-          .fold<double>(0, (sum, t) => sum + t.amount);
-      final expense = transactions
-          .where((t) => t.type == TransactionType.expense)
-          .fold<double>(0, (sum, t) => sum + t.amount);
-      result.add({'income': income, 'expense': expense});
+    final result = List.generate(
+      daysInMonth,
+      (_) => {'income': 0.0, 'expense': 0.0},
+    );
+    for (final t in transactions) {
+      final dayIndex = t.date.day - 1;
+      if (dayIndex >= 0 && dayIndex < daysInMonth) {
+        if (t.type == TransactionType.income) {
+          result[dayIndex]['income'] =
+              (result[dayIndex]['income'] ?? 0) + t.amount;
+        } else {
+          result[dayIndex]['expense'] =
+              (result[dayIndex]['expense'] ?? 0) + t.amount;
+        }
+      }
     }
     return result;
   }
 
-  Future<List<Map<String, double>>> _getYearlyMonthlyData(
+  List<Map<String, double>> _getYearlyMonthlyDataSync(
     TransactionProvider provider,
-  ) async {
+  ) {
     final now = _currentDate;
-    final List<Map<String, double>> result = [];
-    for (int month = 1; month <= 12; month++) {
-      final startOfMonth = DateTime(now.year, month, 1);
-      final endOfMonth = DateTime(now.year, month + 1, 1);
-      final transactions = await provider.getTransactionsByDateRange(
-        startOfMonth,
-        endOfMonth,
-      );
-      final income = transactions
-          .where((t) => t.type == TransactionType.income)
-          .fold<double>(0, (sum, t) => sum + t.amount);
-      final expense = transactions
-          .where((t) => t.type == TransactionType.expense)
-          .fold<double>(0, (sum, t) => sum + t.amount);
-      result.add({'income': income, 'expense': expense});
+    final startOfYear = DateTime(now.year, 1, 1);
+    final endOfYear = DateTime(now.year, 12, 31, 23, 59, 59);
+    final transactions = provider.getTransactionsByDateRangeSync(
+      startOfYear,
+      endOfYear,
+    );
+
+    final result = List.generate(
+      12,
+      (_) => {'income': 0.0, 'expense': 0.0},
+    );
+    for (final t in transactions) {
+      final monthIndex = t.date.month - 1;
+      if (monthIndex >= 0 && monthIndex < 12) {
+        if (t.type == TransactionType.income) {
+          result[monthIndex]['income'] =
+              (result[monthIndex]['income'] ?? 0) + t.amount;
+        } else {
+          result[monthIndex]['expense'] =
+              (result[monthIndex]['expense'] ?? 0) + t.amount;
+        }
+      }
     }
     return result;
   }
@@ -1057,50 +1054,42 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                 ),
               ),
               const SizedBox(height: 20),
-              FutureBuilder(
-                future: provider.getExpensesByCategory(_currentDate),
-                builder:
-                    (context, AsyncSnapshot<Map<String, double>> snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const SizedBox(
-                          height: 200,
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
+              Builder(
+                builder: (context) {
+                  final expensesByCategory = provider.getExpensesByCategorySync(
+                    _currentDate,
+                  );
 
-                      if (snapshot.hasError ||
-                          !snapshot.hasData ||
-                          snapshot.data!.isEmpty) {
-                        return Container(
-                          height: 200,
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.pie_chart_outline,
-                                size: 48,
-                                color: textSecondary,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Belum ada data pengeluaran',
-                                style: TextStyle(color: textSecondary),
-                              ),
-                            ],
+                  if (expensesByCategory.isEmpty) {
+                    return Container(
+                      height: 200,
+                      alignment: Alignment.center,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.pie_chart_outline,
+                            size: 48,
+                            color: textSecondary,
                           ),
-                        );
-                      }
+                          const SizedBox(height: 12),
+                          Text(
+                            'Belum ada data pengeluaran',
+                            style: TextStyle(color: textSecondary),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
 
-                      final expensesByCategory = snapshot.data!;
-                      final sortedCategories =
-                          expensesByCategory.entries.toList()
-                            ..sort((a, b) => b.value.compareTo(a.value));
+                  final sortedCategories =
+                      expensesByCategory.entries.toList()
+                        ..sort((a, b) => b.value.compareTo(a.value));
 
-                      final totalExpense = sortedCategories.fold<double>(
-                        0,
-                        (sum, entry) => sum + entry.value,
-                      );
+                  final totalExpense = sortedCategories.fold<double>(
+                    0,
+                    (sum, entry) => sum + entry.value,
+                  );
 
                       return Column(
                         children: [
@@ -1215,9 +1204,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
     );
   }
 
-  Future<Map<String, double>> _getPeriodData(
-    TransactionProvider provider,
-  ) async {
+  Map<String, double> _getPeriodDataSync(TransactionProvider provider) {
     final now = _currentDate;
 
     switch (_selectedPeriod) {
@@ -1227,9 +1214,11 @@ class _StatisticsScreenState extends State<StatisticsScreen>
           now.month,
           now.day,
         ).subtract(Duration(days: now.weekday - 1));
-        final endOfWeek = startOfWeek.add(const Duration(days: 7));
+        final endOfWeek = startOfWeek
+            .add(const Duration(days: 7))
+            .subtract(const Duration(milliseconds: 1));
 
-        final transactions = await provider.getTransactionsByDateRange(
+        final transactions = provider.getTransactionsByDateRangeSync(
           startOfWeek,
           endOfWeek,
         );
@@ -1244,16 +1233,16 @@ class _StatisticsScreenState extends State<StatisticsScreen>
         return {'income': income, 'expense': expense};
 
       case 1:
-        final income = await provider.getTotalIncomeByMonth(now);
-        final expense = await provider.getTotalExpenseByMonth(now);
+        final income = provider.getTotalIncomeByMonthSync(now);
+        final expense = provider.getTotalExpenseByMonthSync(now);
 
         return {'income': income, 'expense': expense};
 
       case 2:
         final startOfYear = DateTime(now.year, 1, 1);
-        final endOfYear = DateTime(now.year, 12, 31);
+        final endOfYear = DateTime(now.year, 12, 31, 23, 59, 59);
 
-        final transactions = await provider.getTransactionsByDateRange(
+        final transactions = provider.getTransactionsByDateRangeSync(
           startOfYear,
           endOfYear,
         );

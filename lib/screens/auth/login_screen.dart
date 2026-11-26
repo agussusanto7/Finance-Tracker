@@ -28,10 +28,18 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _isLoading = true);
 
       try {
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
+        final userCredential =
+            await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
+
+        if (userCredential.user != null) {
+          await FirebaseService.instance.saveUserToFirestore(
+            userCredential.user!,
+            userCredential.user!.displayName,
+          );
+        }
 
         if (mounted) {
           Navigator.pushReplacement(

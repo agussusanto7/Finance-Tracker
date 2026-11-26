@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../models/budget_model.dart';
 import '../database/database_helper.dart';
@@ -6,12 +8,30 @@ import '../services/firebase_service.dart';
 class BudgetProvider with ChangeNotifier {
   List<BudgetModel> _budgets = [];
   bool _isLoading = false;
+  StreamSubscription<User?>? _authSub;
 
   List<BudgetModel> get budgets => _budgets;
   bool get isLoading => _isLoading;
 
-  BudgetProvider() {
-    loadBudgets();
+  BudgetProvider({bool autoInit = true}) {
+    if (autoInit) {
+      Future.microtask(() {
+        loadBudgets();
+        _bindAuthListener();
+      });
+    }
+  }
+
+  void _bindAuthListener() {
+    try {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (user != null) {
+          _syncBudgetsFromFirebase();
+        }
+      });
+    } catch (e) {
+      debugPrint('Error binding auth listener in BudgetProvider: $e');
+    }
   }
 
   Future<void> loadBudgets() async {
@@ -22,9 +42,9 @@ class BudgetProvider with ChangeNotifier {
       _budgets = await DatabaseHelper.instance.getAllBudgets();
       _isLoading = false;
       notifyListeners();
-      
+
       // Sync dari Firebase ke Lokal secara background
-      _syncBudgetsFromFirebase();
+      await _syncBudgetsFromFirebase();
     } catch (e) {
       _isLoading = false;
       notifyListeners();
@@ -34,20 +54,20 @@ class BudgetProvider with ChangeNotifier {
 
   Future<void> _syncBudgetsFromFirebase() async {
     try {
+      if (FirebaseService.instance.currentUserId == null) return;
       final firebaseBudgetsMap = await FirebaseService.instance.getAllBudgets();
       if (firebaseBudgetsMap.isNotEmpty) {
         for (var map in firebaseBudgetsMap) {
           final budget = BudgetModel.fromMap(map);
-          // Cek apakah budget sudah ada di lokal
-          final existing = await DatabaseHelper.instance.getBudgetByCategory(budget.category);
+          final existing =
+              await DatabaseHelper.instance.getBudgetByCategory(budget.category);
           if (existing == null) {
             await DatabaseHelper.instance.createBudget(budget);
           } else {
-            // Update dengan ID lokal yang sudah ada
-            await DatabaseHelper.instance.updateBudget(budget.copyWith(id: existing.id));
+            await DatabaseHelper.instance
+                .updateBudget(budget.copyWith(id: existing.id));
           }
         }
-        // Refresh UI setelah sync selesai
         _budgets = await DatabaseHelper.instance.getAllBudgets();
         notifyListeners();
       }
@@ -58,8 +78,18 @@ class BudgetProvider with ChangeNotifier {
 
   Future<void> addBudget(BudgetModel budget) async {
     try {
-      await DatabaseHelper.instance.createBudget(budget);
-      await FirebaseService.instance.saveBudget(budget.toMap(), budget.category);
+      final existing =
+          await DatabaseHelper.instance.getBudgetByCategory(budget.category);
+      if (existing != null) {
+        final updated = budget.copyWith(id: existing.id);
+        await DatabaseHelper.instance.updateBudget(updated);
+        await FirebaseService.instance
+            .saveBudget(updated.toMap(), updated.category);
+      } else {
+        await DatabaseHelper.instance.createBudget(budget);
+        await FirebaseService.instance
+            .saveBudget(budget.toMap(), budget.category);
+      }
       await loadBudgets();
     } catch (e) {
       debugPrint('Error adding budget: $e');
@@ -78,7 +108,6 @@ class BudgetProvider with ChangeNotifier {
 
   Future<void> deleteBudget(int id) async {
     try {
-      // Cari kategori budget sebelum dihapus untuk dihapus di Firebase
       final budgetToDelete = _budgets.firstWhere((b) => b.id == id);
       await DatabaseHelper.instance.deleteBudget(id);
       await FirebaseService.instance.deleteBudget(budgetToDelete.category);
@@ -99,11 +128,16 @@ class BudgetProvider with ChangeNotifier {
 
   Future<double> getExpenseByCategory(String category, DateTime month) async {
     try {
-      // Menghitung pengeluaran berdasarkan transaksi di Firebase!
       return await FirebaseService.instance.getExpenseByCategory(category, month);
     } catch (e) {
       debugPrint('Error loading expense by category: $e');
       return 0.0;
     }
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 }

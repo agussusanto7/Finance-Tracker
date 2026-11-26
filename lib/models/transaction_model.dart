@@ -21,6 +21,35 @@ class TransactionModel {
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
+  static DateTime parseFlexibleDate(dynamic value, {DateTime? fallback}) {
+    if (value is DateTime) return value;
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is String) {
+      final trimmed = value.trim();
+      if (trimmed.isNotEmpty) {
+        final parsed = DateTime.tryParse(trimmed) ??
+            DateTime.tryParse(trimmed.replaceFirst(' ', 'T'));
+        if (parsed != null) return parsed;
+      }
+    }
+    if (value != null) {
+      try {
+        final dynamic converted = (value as dynamic).toDate();
+        if (converted is DateTime) return converted;
+      } catch (_) {}
+    }
+    return fallback ?? DateTime.now();
+  }
+
+  static double parseFlexibleAmount(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      final cleaned = value.replaceAll(RegExp(r'[^0-9.-]'), '');
+      return double.tryParse(cleaned) ?? 0.0;
+    }
+    return 0.0;
+  }
+
   // Convert to Map for Firestore
   Map<String, dynamic> toMap() {
     return {
@@ -38,17 +67,27 @@ class TransactionModel {
 
   // Create from Map (Firestore)
   factory TransactionModel.fromMap(Map<String, dynamic> map, [String? docId]) {
+    final rawType = (map['type'] ?? '').toString().toLowerCase().trim();
+    final txType = (rawType == 'pemasukan' || rawType == 'income')
+        ? TransactionType.income
+        : TransactionType.expense;
+    final parsedDate = parseFlexibleDate(map['date']);
+    final parsedCreatedAt = map['created_at'] != null
+        ? parseFlexibleDate(map['created_at'], fallback: parsedDate)
+        : parsedDate;
+    final rawCategory = map['category']?.toString().trim();
+
     return TransactionModel(
-      id: docId ?? map['id'] as String?,
-      amount: (map['amount'] as num).toDouble(),
-      type: map['type'] == 'pemasukan' 
-          ? TransactionType.income 
-          : TransactionType.expense,
-      category: map['category'] as String,
-      date: DateTime.parse(map['date'] as String),
-      note: map['note'] as String?,
-      imagePath: map['image_path'] as String?,
-      createdAt: DateTime.parse(map['created_at'] as String),
+      id: docId ?? map['id']?.toString(),
+      amount: parseFlexibleAmount(map['amount']),
+      type: txType,
+      category: (rawCategory != null && rawCategory.isNotEmpty)
+          ? rawCategory
+          : 'Lainnya',
+      date: parsedDate,
+      note: map['note']?.toString(),
+      imagePath: map['image_path']?.toString(),
+      createdAt: parsedCreatedAt,
     );
   }
 

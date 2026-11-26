@@ -11,29 +11,57 @@ class MainScreen extends StatefulWidget {
 
   const MainScreen({super.key, this.initialIndex = 0});
 
+  static void switchTab(BuildContext context, int index) {
+    final state = context.findAncestorStateOfType<_MainScreenState>();
+    if (state != null) {
+      state._onTabTapped(index);
+    } else {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MainScreen(initialIndex: index),
+        ),
+        (route) => false,
+      );
+    }
+  }
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
   late int _currentIndex;
+  late final Set<int> _visitedTabs;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _visitedTabs = {widget.initialIndex};
   }
 
-  final List<Widget> _screens = [
-    const DashboardScreen(),
-    const TransactionListScreen(),
-    const StatisticsScreen(),
-    const SettingsScreen(),
-  ];
+  final List<Widget?> _cachedScreens = List<Widget?>.filled(4, null);
+
+  Widget _buildTabScreen(int index) {
+    if (!_visitedTabs.contains(index)) {
+      return const SizedBox.shrink();
+    }
+    return _cachedScreens[index] ??= switch (index) {
+      0 => const DashboardScreen(),
+      1 => const TransactionListScreen(),
+      2 => const StatisticsScreen(),
+      3 => const SettingsScreen(),
+      _ => const SizedBox.shrink(),
+    };
+  }
+
+  List<Widget> get _lazyScreens => List<Widget>.generate(4, _buildTabScreen);
 
   void _onTabTapped(int index) {
     setState(() {
       _currentIndex = index;
+      _visitedTabs.add(index);
     });
   }
 
@@ -57,7 +85,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildMobileLayout(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
+      body: IndexedStack(index: _currentIndex, children: _lazyScreens),
       floatingActionButton: _buildFab(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _buildBottomNavBar(context),
@@ -119,7 +147,7 @@ class _MainScreenState extends State<MainScreen> {
             color: cs.onSurface.withValues(alpha: 0.1),
           ),
           Expanded(
-            child: IndexedStack(index: _currentIndex, children: _screens),
+            child: IndexedStack(index: _currentIndex, children: _lazyScreens),
           ),
         ],
       ),
@@ -128,7 +156,6 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildDesktopLayout(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Scaffold(
       body: Row(
@@ -209,7 +236,7 @@ class _MainScreenState extends State<MainScreen> {
             color: cs.onSurface.withValues(alpha: 0.1),
           ),
           Expanded(
-            child: IndexedStack(index: _currentIndex, children: _screens),
+            child: IndexedStack(index: _currentIndex, children: _lazyScreens),
           ),
         ],
       ),

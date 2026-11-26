@@ -55,6 +55,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildSyncErrorBanner(context),
                     _buildBalanceCard(context),
                     const SizedBox(height: 24),
                     _buildQuickActions(context),
@@ -140,13 +141,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.only(right: 24.0),
               child: GestureDetector(
                 onTap: () {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const MainScreen(initialIndex: 3),
-                    ),
-                    (route) => false,
-                  );
+                  MainScreen.switchTab(context, 3);
                 },
                 child: Hero(
                   tag:
@@ -184,6 +179,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSyncErrorBanner(BuildContext context) {
+    return Consumer<TransactionProvider>(
+      builder: (context, provider, _) {
+        final error = provider.errorMessage;
+        if (error == null || error.isEmpty) return const SizedBox.shrink();
+
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppConstants.errorColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppConstants.errorColor.withValues(alpha: 0.4),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: AppConstants.errorColor,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Gagal menyinkronkan data Firebase',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppConstants.errorColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      error,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => provider.loadTransactions(),
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -303,8 +354,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       icon: Icons.arrow_downward_rounded,
                       label: 'Pemasukan',
                       color: AppConstants.successColor,
-                      onGetAmount: () => transactionProvider
-                          .getTotalIncomeByMonth(DateTime.now()),
+                      amount: transactionProvider
+                          .getTotalIncomeByMonthSync(DateTime.now()),
                       balanceHidden: balanceHidden,
                     ),
                     const SizedBox(width: 12),
@@ -318,8 +369,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       icon: Icons.arrow_upward_rounded,
                       label: 'Pengeluaran',
                       color: AppConstants.errorColor,
-                      onGetAmount: () => transactionProvider
-                          .getTotalExpenseByMonth(DateTime.now()),
+                      amount: transactionProvider
+                          .getTotalExpenseByMonthSync(DateTime.now()),
                       balanceHidden: balanceHidden,
                     ),
                   ],
@@ -336,76 +387,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required IconData icon,
     required String label,
     required Color color,
-    required Future<double> Function() onGetAmount,
+    required double amount,
     required bool balanceHidden,
   }) {
-    return FutureBuilder<double>(
-      future: onGetAmount(),
-      builder: (context, snapshot) {
-        final amount = snapshot.data ?? 0.0;
-        return Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.4),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+    return Expanded(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
                 ),
-                child: Icon(icon, color: Colors.white, size: 16),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        balanceHidden
-                            ? '• • •'
-                            : CurrencyFormatter.formatCompact(amount),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: MediaQuery.of(context).size.width < 360
-                              ? 15
-                              : 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
+            child: Icon(icon, color: Colors.white, size: 16),
           ),
-        );
-      },
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    balanceHidden
+                        ? '• • •'
+                        : CurrencyFormatter.formatCompact(amount),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize:
+                          MediaQuery.of(context).size.width < 360 ? 15 : 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -627,106 +671,99 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 28),
               SizedBox(
                 height: MediaQuery.of(context).size.width < 360 ? 140 : 160,
-                child: FutureBuilder<List<double>>(
-                  future: Future.wait([
-                    provider.getTotalIncomeByMonth(DateTime.now()),
-                    provider.getTotalExpenseByMonth(DateTime.now()),
-                  ]),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasData) {
-                      final income = snapshot.data![0];
-                      final expense = snapshot.data![1];
-                      final total = income + expense;
-
-                      return Row(
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: PieChart(
-                              PieChartData(
-                                sections: total == 0
-                                    ? [
-                                        PieChartSectionData(
-                                          value: 1,
-                                          color: divider,
-                                          radius: 35,
-                                          showTitle: false,
-                                        ),
-                                      ]
-                                    : [
-                                        if (income > 0)
-                                          PieChartSectionData(
-                                            value: income,
-                                            color: AppConstants.successColor,
-                                            radius: 28, // Radius disesuaikan
-                                            showTitle: false,
-                                          ),
-                                        if (expense > 0)
-                                          PieChartSectionData(
-                                            value: expense,
-                                            color: AppConstants.errorColor,
-                                            radius: 28, // Radius disesuaikan
-                                            showTitle: false,
-                                          ),
-                                      ],
-                                sectionsSpace:
-                                    2, // Tambah ruang antar bagian chart
-                                centerSpaceRadius: 28,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            flex: 3,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildChartLegend(
-                                  context: context,
-                                  color: AppConstants.successColor,
-                                  label: 'Pemasukan',
-                                  value: CurrencyFormatter.formatCompact(
-                                    income,
-                                  ),
-                                  percentage: total > 0
-                                      ? '${((income / total) * 100).round()}%'
-                                      : '0%',
-                                ),
-                                const SizedBox(height: 12),
-                                _buildChartLegend(
-                                  context: context,
-                                  color: AppConstants.errorColor,
-                                  label: 'Pengeluaran',
-                                  value: CurrencyFormatter.formatCompact(
-                                    expense,
-                                  ),
-                                  percentage: total > 0
-                                      ? '${((expense / total) * 100).round()}%'
-                                      : '0%',
-                                ),
-                                const SizedBox(height: 12),
-                                Divider(height: 1, color: divider),
-                                const SizedBox(height: 12),
-                                _buildChartLegend(
-                                  context: context,
-                                  color: AppConstants.primaryColor,
-                                  label: 'Sisa',
-                                  value: CurrencyFormatter.formatCompact(
-                                    income - expense,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                child: Builder(
+                  builder: (context) {
+                    if (provider.isLoading && provider.transactions.isEmpty) {
+                      return Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: AppConstants.primaryColor,
+                        ),
                       );
                     }
-                    return Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        color: AppConstants.primaryColor,
-                      ),
+                    final now = DateTime.now();
+                    final income = provider.getTotalIncomeByMonthSync(now);
+                    final expense = provider.getTotalExpenseByMonthSync(now);
+                    final total = income + expense;
+
+                    return Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: PieChart(
+                            PieChartData(
+                              sections: total == 0
+                                  ? [
+                                      PieChartSectionData(
+                                        value: 1,
+                                        color: divider,
+                                        radius: 35,
+                                        showTitle: false,
+                                      ),
+                                    ]
+                                  : [
+                                      if (income > 0)
+                                        PieChartSectionData(
+                                          value: income,
+                                          color: AppConstants.successColor,
+                                          radius: 28,
+                                          showTitle: false,
+                                        ),
+                                      if (expense > 0)
+                                        PieChartSectionData(
+                                          value: expense,
+                                          color: AppConstants.errorColor,
+                                          radius: 28,
+                                          showTitle: false,
+                                        ),
+                                    ],
+                              sectionsSpace: 2,
+                              centerSpaceRadius: 28,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildChartLegend(
+                                context: context,
+                                color: AppConstants.successColor,
+                                label: 'Pemasukan',
+                                value: CurrencyFormatter.formatCompact(income),
+                                percentage: total > 0
+                                    ? '${((income / total) * 100).round()}%'
+                                    : '0%',
+                              ),
+                              const SizedBox(height: 12),
+                              _buildChartLegend(
+                                context: context,
+                                color: AppConstants.errorColor,
+                                label: 'Pengeluaran',
+                                value:
+                                    CurrencyFormatter.formatCompact(expense),
+                                percentage: total > 0
+                                    ? '${((expense / total) * 100).round()}%'
+                                    : '0%',
+                              ),
+                              const SizedBox(height: 12),
+                              Divider(height: 1, color: divider),
+                              const SizedBox(height: 12),
+                              _buildChartLegend(
+                                context: context,
+                                color: AppConstants.primaryColor,
+                                label: 'Sisa',
+                                value: CurrencyFormatter.formatCompact(
+                                  income - expense,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -856,14 +893,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   TextButton(
                     onPressed: () {
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const MainScreen(initialIndex: 1),
-                        ),
-                        (route) => false,
-                      );
+                      MainScreen.switchTab(context, 1);
                     },
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
@@ -891,10 +921,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              FutureBuilder<List<TransactionModel>>(
-                future: provider.getRecentTransactions(5),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
+              Builder(
+                builder: (context) {
+                  if (provider.isLoading && provider.transactions.isEmpty) {
                     return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
@@ -905,7 +934,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     );
                   }
 
-                  if (snapshot.hasData && snapshot.data!.isEmpty) {
+                  final transactions = provider.getRecentTransactionsSync(5);
+
+                  if (transactions.isEmpty) {
                     return Container(
                       height: 150,
                       alignment: Alignment.center,
@@ -938,19 +969,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     );
                   }
 
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(
-                          'Error: ${snapshot.error}',
-                          style: TextStyle(color: AppConstants.errorColor),
-                        ),
-                      ),
-                    );
-                  }
-
-                  final transactions = snapshot.data ?? [];
                   return ListView.separated(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),

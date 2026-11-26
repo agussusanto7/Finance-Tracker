@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -31,10 +32,10 @@ void main() async {
 
   await initializeDateFormatting('id_ID');
 
-  // Initialize notifications
-  await NotificationService().init();
-
   runApp(const MyApp());
+
+  // Initialize local notifications & timezone DB asynchronously so startup UI never blocks
+  unawaited(NotificationService().init());
 }
 
 class MyApp extends StatelessWidget {

@@ -1,3 +1,5 @@
+import 'transaction_model.dart';
+
 class BudgetModel {
   final int? id;
   final String category;
@@ -13,7 +15,7 @@ class BudgetModel {
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  // Convert to Map for SQLite
+  // Convert to Map for SQLite & Firestore
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -24,17 +26,18 @@ class BudgetModel {
     };
   }
 
-  // Create from Map (SQLite)
+  // Create from Map (SQLite & Firestore)
   factory BudgetModel.fromMap(Map<String, dynamic> map) {
+    final rawId = map['id'];
     return BudgetModel(
-      id: map['id'] as int?,
-      category: map['category'] as String,
-      amountLimit: map['amount_limit'] as double,
+      id: rawId is int ? rawId : int.tryParse(rawId?.toString() ?? ''),
+      category: (map['category'] ?? 'Lainnya').toString(),
+      amountLimit: TransactionModel.parseFlexibleAmount(map['amount_limit']),
       period: BudgetPeriod.values.firstWhere(
-        (e) => e.name == map['period'],
+        (e) => e.name == map['period']?.toString(),
         orElse: () => BudgetPeriod.monthly,
       ),
-      createdAt: DateTime.parse(map['created_at'] as String),
+      createdAt: TransactionModel.parseFlexibleDate(map['created_at']),
     );
   }
 

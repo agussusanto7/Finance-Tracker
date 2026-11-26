@@ -11,7 +11,7 @@ class FirebaseService {
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  
+
   // Instance Supabase Storage
   final _supabaseStorage = Supabase.instance.client.storage;
 
@@ -48,9 +48,35 @@ class FirebaseService {
 
   // ==== TRANSACTION METHODS ====
 
+  List<TransactionModel> _parseTransactionSnapshot(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final list = <TransactionModel>[];
+    for (final doc in snapshot.docs) {
+      try {
+        list.add(TransactionModel.fromMap(doc.data(), doc.id));
+      } catch (e) {
+        debugPrint('Skipping invalid transaction doc ${doc.id}: $e');
+      }
+    }
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  Stream<List<TransactionModel>> watchTransactions(String uid) {
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('transactions')
+        .snapshots()
+        .map(_parseTransactionSnapshot);
+  }
+
   Future<void> createTransaction(TransactionModel transaction) async {
     final collection = _userTransactions;
-    if (collection == null) return;
+    if (collection == null) {
+      throw StateError('Pengguna belum login ke Firebase.');
+    }
 
     // Jika ada gambar (path lokal), upload dulu ke Storage
     String? finalImagePath = transaction.imagePath;
@@ -58,13 +84,14 @@ class FirebaseService {
       finalImagePath = await uploadReceiptImage(finalImagePath);
     }
 
-    final String prefix = transaction.type == TransactionType.income ? 'pemasukan' : 'pengeluaran';
+    final String prefix = transaction.type == TransactionType.income
+        ? 'pemasukan'
+        : 'pengeluaran';
     final String customDocId = '${prefix}_${collection.doc().id}';
     final newDoc = collection.doc(customDocId);
-    
+
     final data = transaction.copyWith(id: newDoc.id).toMap();
-    
-    // Paksa update image_path (karena copyWith akan mengabaikan nilai null)
+    // Paksa update image_path (karena copyWith mengabaikan nilai null)
     data['image_path'] = finalImagePath;
 
     await newDoc.set(data);
@@ -75,13 +102,12 @@ class FirebaseService {
     if (collection == null || transaction.id == null) return;
 
     String? finalImagePath = transaction.imagePath;
-    // Jika gambar baru (berupa path lokal), upload dulu
     if (finalImagePath != null && !finalImagePath.startsWith('http')) {
       finalImagePath = await uploadReceiptImage(finalImagePath);
     }
 
     final data = transaction.toMap();
-    data['image_path'] = finalImagePath; // Paksa update untuk hindari copyWith null bug
+    data['image_path'] = finalImagePath;
 
     await collection.doc(transaction.id).update(data);
   }
@@ -89,9 +115,6 @@ class FirebaseService {
   Future<void> deleteTransaction(String id) async {
     final collection = _userTransactions;
     if (collection == null) return;
-
-    // Optional: Kita juga bisa menghapus gambar dari storage jika ingin
-    // Namun untuk sekarang cukup menghapus dokumen di Firestore
     await collection.doc(id).delete();
   }
 
@@ -99,8 +122,8 @@ class FirebaseService {
     final collection = _userTransactions;
     if (collection == null) return [];
 
-    final snapshot = await collection.orderBy('date', descending: true).get();
-    return snapshot.docs.map((doc) => TransactionModel.fromMap(doc.data(), doc.id)).toList();
+    final snapshot = await collection.get();
+    return _parseTransactionSnapshot(snapshot);
   }
 
   Future<double> getTotalBalance() async {
@@ -118,16 +141,16 @@ class FirebaseService {
 
   Future<double> getExpenseByCategory(String category, DateTime month) async {
     final transactions = await getAllTransactions();
-    
+
     final startOfMonth = DateTime(month.year, month.month, 1);
     final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
-    
+
     double total = 0.0;
     for (var t in transactions) {
-      if (t.type == TransactionType.expense && 
+      if (t.type == TransactionType.expense &&
           t.category == category &&
-          t.date.isAfter(startOfMonth.subtract(const Duration(seconds: 1))) && 
-          t.date.isBefore(endOfMonth)) {
+          !t.date.isBefore(startOfMonth) &&
+          !t.date.isAfter(endOfMonth)) {
         total += t.amount;
       }
     }
@@ -136,18 +159,18 @@ class FirebaseService {
 
   // ==== BUDGET METHODS ====
 
-  Future<void> saveBudget(Map<String, dynamic> budgetMap, String category) async {
+  Future<void> saveBudget(
+    Map<String, dynamic> budgetMap,
+    String category,
+  ) async {
     final collection = _userBudgets;
     if (collection == null) return;
-    
-    // Gunakan category sebagai Document ID
     await collection.doc(category).set(budgetMap);
   }
 
   Future<void> deleteBudget(String category) async {
     final collection = _userBudgets;
     if (collection == null) return;
-    
     await collection.doc(category).delete();
   }
 
@@ -172,11 +195,10 @@ class FirebaseService {
       final fileName = 'receipt_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final storagePath = '$uid/receipts/$fileName';
 
-      // 'receipts' adalah nama bucket di Supabase Anda
       await _supabaseStorage.from('receipts').upload(storagePath, file);
-      
-      // Ambil public URL dari gambar yang baru diupload
-      final publicUrl = _supabaseStorage.from('receipts').getPublicUrl(storagePath);
+      final publicUrl = _supabaseStorage
+          .from('receipts')
+          .getPublicUrl(storagePath);
       return publicUrl;
     } catch (e) {
       debugPrint('Error uploading receipt image to Supabase: $e');
@@ -192,21 +214,20 @@ class FirebaseService {
       final file = File(localPath);
       if (!await file.exists()) return null;
 
-      final fileName = 'profile_$uid.jpg'; // Selalu timpa foto lama
-      
-      // 'profiles' adalah nama bucket di Supabase Anda
-      // Gunakan upsert: true agar foto lama tertimpa dengan foto baru
-      await _supabaseStorage.from('profiles').upload(
-        fileName, 
-        file,
-        fileOptions: const FileOptions(upsert: true)
-      );
-      
-      final publicUrl = _supabaseStorage.from('profiles').getPublicUrl(fileName);
-      
-      // Update juga di data user auth / firestore
+      final fileName = 'profile_$uid.jpg';
+
+      await _supabaseStorage
+          .from('profiles')
+          .upload(fileName, file, fileOptions: const FileOptions(upsert: true));
+
+      final publicUrl =
+          '${_supabaseStorage.from('profiles').getPublicUrl(fileName)}?t=${DateTime.now().millisecondsSinceEpoch}';
+
       await _auth.currentUser?.updatePhotoURL(publicUrl);
-      
+      await _firestore.collection('users').doc(uid).set({
+        'photoUrl': publicUrl,
+      }, SetOptions(merge: true));
+
       return publicUrl;
     } catch (e) {
       debugPrint('Error uploading profile image to Supabase: $e');

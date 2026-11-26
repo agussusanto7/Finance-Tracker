@@ -29,6 +29,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _selectedCategory;
   DateTime _selectedDate = DateTime.now();
   String? _imagePath;
+  bool _isSaving = false;
 
   // ─── Init / Dispose ────────────────────────────────────────────────────────
 
@@ -179,8 +180,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
-  /// ⚠️ TIDAK ADA SATU KARAKTER PUN YANG BERUBAH DARI KODE ASLI
   Future<void> _saveTransaction() async {
+    if (_isSaving) return;
     if (_formKey.currentState!.validate()) {
       if (_selectedCategory == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -202,59 +203,77 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         return;
       }
 
-      // Validasi budget untuk pengeluaran
-      if (_transactionType == TransactionType.expense) {
-        final budgetProvider = context.read<BudgetProvider>();
-        final budget = await budgetProvider.getBudgetByCategory(
-          _selectedCategory!,
-        );
-
-        if (budget != null) {
-          // Hitung total pengeluaran bulan ini untuk kategori ini
-          final currentMonth = DateTime(
-            _selectedDate.year,
-            _selectedDate.month,
-            1,
-          );
-          final currentExpense = await budgetProvider.getExpenseByCategory(
+      final transactionProvider = context.read<TransactionProvider>();
+      final budgetProvider = context.read<BudgetProvider>();
+      setState(() => _isSaving = true);
+      try {
+        // Validasi budget untuk pengeluaran
+        if (_transactionType == TransactionType.expense) {
+          final budget = await budgetProvider.getBudgetByCategory(
             _selectedCategory!,
-            currentMonth,
           );
 
-          // Cek apakah pengeluaran baru akan melebihi budget
-          if (currentExpense + amount > budget.amountLimit) {
-            final remainingBudget = budget.amountLimit - currentExpense;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Uang jatah bulanan Anda untuk kategori $_selectedCategory sudah limit!\n'
-                  'Sisa budget: Rp ${CurrencyFormatter.formatCurrency(remainingBudget > 0 ? remainingBudget : 0)}',
-                ),
-                backgroundColor: AppConstants.errorColor,
-                duration: const Duration(seconds: 4),
-              ),
+          if (!mounted) return;
+          if (budget != null) {
+            final currentMonth = DateTime(
+              _selectedDate.year,
+              _selectedDate.month,
+              1,
             );
-            return;
+            final currentExpense = transactionProvider.getExpenseByCategorySync(
+              _selectedCategory!,
+              currentMonth,
+            );
+
+            // Cek apakah pengeluaran baru akan melebihi budget
+            if (currentExpense + amount > budget.amountLimit) {
+              final remainingBudget = budget.amountLimit - currentExpense;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Uang jatah bulanan Anda untuk kategori $_selectedCategory sudah limit!\n'
+                    'Sisa budget: ${CurrencyFormatter.formatCurrency(remainingBudget > 0 ? remainingBudget : 0)}',
+                  ),
+                  backgroundColor: AppConstants.errorColor,
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+              return;
+            }
           }
         }
+
+        final transaction = TransactionModel(
+          amount: amount,
+          type: _transactionType,
+          category: _selectedCategory!,
+          date: _selectedDate,
+          note: _noteController.text.isEmpty ? null : _noteController.text,
+          imagePath: _imagePath,
+        );
+
+        await transactionProvider.addTransaction(transaction);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Transaksi berhasil disimpan')),
+          );
+          Navigator.pop(context);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Gagal menyimpan transaksi: $e'),
+              backgroundColor: AppConstants.errorColor,
+            ),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isSaving = false);
+        }
       }
-
-      final transaction = TransactionModel(
-        amount: amount,
-        type: _transactionType,
-        category: _selectedCategory!,
-        date: _selectedDate,
-        note: _noteController.text.isEmpty ? null : _noteController.text,
-        imagePath: _imagePath,
-      );
-
-      context.read<TransactionProvider>().addTransaction(transaction);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Transaksi berhasil disimpan')),
-      );
-
-      Navigator.pop(context);
     }
   }
 
@@ -633,10 +652,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           Expanded(
             child: GestureDetector(
               onTap: () {
-                // ⬇ SAMA PERSIS DENGAN KODE ASLI — hanya set tipe, tidak reset kategori
-                setState(() {
-                  _transactionType = TransactionType.income;
-                });
+                if (_transactionType != TransactionType.income) {
+                  setState(() {
+                    _transactionType = TransactionType.income;
+                    _selectedCategory = null;
+                  });
+                }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
@@ -688,10 +709,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           Expanded(
             child: GestureDetector(
               onTap: () {
-                // ⬇ SAMA PERSIS DENGAN KODE ASLI — hanya set tipe, tidak reset kategori
-                setState(() {
-                  _transactionType = TransactionType.expense;
-                });
+                if (_transactionType != TransactionType.expense) {
+                  setState(() {
+                    _transactionType = TransactionType.expense;
+                    _selectedCategory = null;
+                  });
+                }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
@@ -1264,27 +1287,48 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: _saveTransaction,
+          onTap: _isSaving ? null : _saveTransaction,
           borderRadius: BorderRadius.circular(sw * 0.04),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.check_circle_outline_rounded,
-                color: Colors.white,
-                size: sw * 0.05,
-              ),
-              SizedBox(width: sw * 0.02),
-              Text(
-                'Simpan Transaksi',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: sw * 0.041,
-                  letterSpacing: 0.3,
-                ),
-              ),
-            ],
+            children: _isSaving
+                ? [
+                    SizedBox(
+                      width: sw * 0.05,
+                      height: sw * 0.05,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    ),
+                    SizedBox(width: sw * 0.025),
+                    Text(
+                      'Menyimpan...',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: sw * 0.041,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ]
+                : [
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: Colors.white,
+                      size: sw * 0.05,
+                    ),
+                    SizedBox(width: sw * 0.02),
+                    Text(
+                      'Simpan Transaksi',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: sw * 0.041,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
           ),
         ),
       ),

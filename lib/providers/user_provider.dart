@@ -13,9 +13,18 @@ class UserProvider with ChangeNotifier {
   UserModel? get user => _user;
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _user != null;
+  String? get firebaseUid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
 
-  UserProvider() {
-    loadUser();
+  UserProvider({bool autoInit = true}) {
+    if (autoInit) {
+      Future.microtask(loadUser);
+    }
   }
 
   Future<void> loadUser() async {
@@ -24,32 +33,50 @@ class UserProvider with ChangeNotifier {
 
     try {
       _user = await DatabaseHelper.instance.getFirstUser();
-      
+
       // Sync dengan Firebase jika sedang login
       final firebaseUser = FirebaseAuth.instance.currentUser;
-      if (firebaseUser != null && _user != null) {
-        bool needUpdate = false;
-        String newName = _user!.name;
-        String? newPhoto = _user!.photoPath;
-        
-        if (firebaseUser.displayName != null && firebaseUser.displayName!.isNotEmpty && firebaseUser.displayName != _user!.name) {
-          newName = firebaseUser.displayName!;
-          needUpdate = true;
+      if (firebaseUser != null) {
+        if (_user == null) {
+          final fallbackName =
+              (firebaseUser.displayName != null &&
+                      firebaseUser.displayName!.isNotEmpty)
+                  ? firebaseUser.displayName!
+                  : (firebaseUser.email?.split('@').first ?? 'Pengguna');
+          final newUser = UserModel(
+            name: fallbackName,
+            photoPath: firebaseUser.photoURL,
+          );
+          final id = await DatabaseHelper.instance.createUser(newUser);
+          _user = newUser.copyWith(id: id);
+        } else {
+          bool needUpdate = false;
+          String newName = _user!.name;
+          String? newPhoto = _user!.photoPath;
+
+          if (firebaseUser.displayName != null &&
+              firebaseUser.displayName!.isNotEmpty &&
+              firebaseUser.displayName != _user!.name) {
+            newName = firebaseUser.displayName!;
+            needUpdate = true;
+          }
+          if (firebaseUser.photoURL != null &&
+              firebaseUser.photoURL != _user!.photoPath) {
+            newPhoto = firebaseUser.photoURL;
+            needUpdate = true;
+          }
+
+          if (needUpdate) {
+            _user = _user!.copyWith(name: newName, photoPath: newPhoto);
+            await DatabaseHelper.instance.updateUser(_user!);
+          }
         }
-        if (firebaseUser.photoURL != null && firebaseUser.photoURL != _user!.photoPath) {
-          newPhoto = firebaseUser.photoURL;
-          needUpdate = true;
-        }
-        
-        if (needUpdate) {
-          _user = _user!.copyWith(name: newName, photoPath: newPhoto);
-          await DatabaseHelper.instance.updateUser(_user!);
-        }
-        
-        // Update user document di Firestore agar email/name muncul di Console
-        await FirebaseService.instance.saveUserToFirestore(firebaseUser, _user!.name);
+
+        // Update user document di Firestore agar email/name muncul di Console & Bot Telegram
+        await FirebaseService.instance
+            .saveUserToFirestore(firebaseUser, _user!.name);
       }
-      
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -58,10 +85,24 @@ class UserProvider with ChangeNotifier {
       debugPrint('Error loading user: $e');
     }
   }
+
   Future<void> createUser(UserModel user) async {
     try {
-      await DatabaseHelper.instance.createUser(user);
-      _user = user;
+      // Pastikan hanya ada 1 profil aktif di SQLite agar ganti akun tidak terbaca akun lama
+      final existing = await DatabaseHelper.instance.getFirstUser();
+      if (existing != null && existing.id != null) {
+        final updated = user.copyWith(id: existing.id);
+        await DatabaseHelper.instance.updateUser(updated);
+        _user = updated;
+      } else {
+        final id = await DatabaseHelper.instance.createUser(user);
+        _user = user.copyWith(id: id);
+      }
+      final firebaseUser = FirebaseAuth.instance.currentUser;
+      if (firebaseUser != null) {
+        await FirebaseService.instance
+            .saveUserToFirestore(firebaseUser, _user!.name);
+      }
       notifyListeners();
     } catch (e) {
       debugPrint('Error creating user: $e');
@@ -72,6 +113,18 @@ class UserProvider with ChangeNotifier {
     try {
       await DatabaseHelper.instance.updateUser(user);
       _user = user;
+      final firebaseUser = FirebaseAuth.instance.currentUser;
+      if (firebaseUser != null) {
+        try {
+          if (firebaseUser.displayName != user.name) {
+            await firebaseUser.updateDisplayName(user.name);
+          }
+          await FirebaseService.instance
+              .saveUserToFirestore(firebaseUser, user.name);
+        } catch (e) {
+          debugPrint('Error syncing user profile to Firebase: $e');
+        }
+      }
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating user: $e');
@@ -106,7 +159,7 @@ class UserProvider with ChangeNotifier {
   Future<void> updatePhoto(String photoPath) async {
     if (_user != null) {
       String finalPath = photoPath;
-      // Upload ke Firebase Storage jika itu adalah file lokal
+      // Upload ke Supabase Storage jika itu adalah file lokal
       if (!photoPath.startsWith('http')) {
         try {
           final url = await FirebaseService.instance.uploadProfileImage(photoPath);
@@ -114,10 +167,10 @@ class UserProvider with ChangeNotifier {
             finalPath = url;
           }
         } catch (e) {
-          debugPrint('Gagal upload foto ke Firebase: $e');
+          debugPrint('Gagal upload foto ke Supabase: $e');
         }
       }
-      
+
       final updatedUser = _user!.copyWith(photoPath: finalPath);
       await updateUser(updatedUser);
     }
@@ -125,7 +178,6 @@ class UserProvider with ChangeNotifier {
 
   Future<void> logout() async {
     _user = null;
-    // Keep PIN set, only clear user data
     notifyListeners();
   }
 
