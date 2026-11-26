@@ -80,7 +80,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
     );
   }
 
-
   Widget _buildBudgetCard(BudgetModel budget, BudgetProvider budgetProvider) {
     final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder<double>(
@@ -276,7 +275,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                               });
                             },
                             selectedColor: AppConstants.primaryOrange
-                                .withOpacity(0.2),
+                                .withValues(alpha: 0.2),
                             checkmarkColor: AppConstants.primaryOrange,
                           );
                         }).toList(),

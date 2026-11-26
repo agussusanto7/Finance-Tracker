@@ -45,10 +45,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
               });
             },
             itemBuilder: (context) => _filters.map((filter) {
-              return PopupMenuItem<String>(
-                value: filter,
-                child: Text(filter),
-              );
+              return PopupMenuItem<String>(value: filter, child: Text(filter));
             }).toList(),
             child: const Icon(Icons.filter_list),
           ),
@@ -57,9 +54,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       body: Column(
         children: [
           _buildFilterChips(),
-          Expanded(
-            child: _buildTransactionList(),
-          ),
+          Expanded(child: _buildTransactionList()),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -89,14 +84,19 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
             return Padding(
               padding: EdgeInsets.only(right: screenWidth * 0.02),
               child: FilterChip(
-                label: Text(filter, style: TextStyle(fontSize: screenWidth * 0.035)),
+                label: Text(
+                  filter,
+                  style: TextStyle(fontSize: screenWidth * 0.035),
+                ),
                 selected: isSelected,
                 onSelected: (selected) {
                   setState(() {
                     _selectedFilter = filter;
                   });
                 },
-                selectedColor: AppConstants.primaryOrange.withOpacity(0.2),
+                selectedColor: AppConstants.primaryOrange.withValues(
+                  alpha: 0.2,
+                ),
                 checkmarkColor: AppConstants.primaryOrange,
               ),
             );
@@ -139,8 +139,8 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                 Text(
                   'Tidak ada transaksi',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppConstants.textSecondary,
-                      ),
+                    color: AppConstants.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -161,7 +161,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
   }
 
   Widget _buildTransactionItem(
-      TransactionModel transaction, TransactionProvider provider) {
+    TransactionModel transaction,
+    TransactionProvider provider,
+  ) {
     final isExpense = transaction.type == TransactionType.expense;
     final screenWidth = MediaQuery.of(context).size.width;
 
@@ -188,8 +190,8 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
             height: screenWidth * 0.11,
             decoration: BoxDecoration(
               color: isExpense
-                  ? AppConstants.errorColor.withOpacity(0.1)
-                  : AppConstants.successColor.withOpacity(0.1),
+                  ? AppConstants.errorColor.withValues(alpha: 0.1)
+                  : AppConstants.successColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -202,9 +204,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
           ),
           title: Text(
             transaction.category,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontSize: screenWidth * 0.04,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontSize: screenWidth * 0.04),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -213,9 +215,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
             children: [
               Text(
                 DateFormatter.formatRelativeDate(transaction.date),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: screenWidth * 0.03,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(fontSize: screenWidth * 0.03),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -223,9 +225,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                 Text(
                   transaction.note!,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppConstants.textSecondary,
-                        fontSize: screenWidth * 0.03,
-                      ),
+                    color: AppConstants.textSecondary,
+                    fontSize: screenWidth * 0.03,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -239,12 +241,12 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
               child: Text(
                 '${isExpense ? '-' : '+'}${CurrencyFormatter.formatCurrency(transaction.amount)}',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: isExpense
-                          ? AppConstants.errorColor
-                          : AppConstants.successColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: screenWidth * 0.035,
-                    ),
+                  color: isExpense
+                      ? AppConstants.errorColor
+                      : AppConstants.successColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: screenWidth * 0.035,
+                ),
               ),
             ),
           ),
@@ -254,7 +256,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
   }
 
   void _showDeleteConfirmation(
-      TransactionModel transaction, TransactionProvider provider) {
+    TransactionModel transaction,
+    TransactionProvider provider,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(

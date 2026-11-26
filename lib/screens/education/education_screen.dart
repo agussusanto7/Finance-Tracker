@@ -59,11 +59,18 @@ class _EducationScreenState extends State<EducationScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, size: 64, color: Colors.redAccent),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.redAccent,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'Gagal memuat video',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -76,10 +83,15 @@ class _EducationScreenState extends State<EducationScreen> {
                       onPressed: _refreshVideos,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppConstants.primaryColor,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                      child: const Text('Coba Lagi', style: TextStyle(color: Colors.white)),
-                    )
+                      child: const Text(
+                        'Coba Lagi',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -113,7 +125,7 @@ class _EducationScreenState extends State<EducationScreen> {
       margin: const EdgeInsets.only(bottom: 20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 4,
-      shadowColor: Colors.black.withOpacity(0.1),
+      shadowColor: Colors.black.withValues(alpha: 0.1),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -139,17 +151,25 @@ class _EducationScreenState extends State<EducationScreen> {
                     return Container(
                       height: 200,
                       color: Colors.grey.shade300,
-                      child: const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+                      child: const Icon(
+                        Icons.broken_image,
+                        size: 50,
+                        color: Colors.grey,
+                      ),
                     );
                   },
                 ),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
+                    color: Colors.black.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 40,
+                  ),
                 ),
               ],
             ),
@@ -175,7 +195,10 @@ class _EducationScreenState extends State<EducationScreen> {
                       Expanded(
                         child: Text(
                           video.channelTitle,
-                          style: const TextStyle(color: Colors.grey, fontSize: 13),
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 13,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -201,7 +224,9 @@ class _EducationScreenState extends State<EducationScreen> {
           highlightColor: Colors.grey.shade100,
           child: Card(
             margin: const EdgeInsets.only(bottom: 20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -211,7 +236,11 @@ class _EducationScreenState extends State<EducationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(height: 20, width: double.infinity, color: Colors.white),
+                      Container(
+                        height: 20,
+                        width: double.infinity,
+                        color: Colors.white,
+                      ),
                       const SizedBox(height: 8),
                       Container(height: 20, width: 150, color: Colors.white),
                     ],

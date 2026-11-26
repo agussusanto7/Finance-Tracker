@@ -12,7 +12,8 @@ class CategoryScreen extends StatefulWidget {
   State<CategoryScreen> createState() => _CategoryScreenState();
 }
 
-class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProviderStateMixin {
+class _CategoryScreenState extends State<CategoryScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
   final Map<String, IconData> _iconMap = {
@@ -49,7 +50,7 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
   }
 
   String _colorToHex(Color color) {
-    return '#${color.value.toRadixString(16).substring(2).toUpperCase()}';
+    return '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
   }
 
   @override
@@ -114,7 +115,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                     'Pilih Ikon',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : AppConstants.textSecondary,
+                      color: isDark
+                          ? Colors.white70
+                          : AppConstants.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -135,8 +138,10 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? selectedColor.withOpacity(0.2)
-                                  : (isDark ? Colors.grey[800] : Colors.grey[200]),
+                                  ? selectedColor.withValues(alpha: 0.2)
+                                  : (isDark
+                                        ? Colors.grey[800]
+                                        : Colors.grey[200]),
                               shape: BoxShape.circle,
                               border: isSelected
                                   ? Border.all(color: selectedColor, width: 2)
@@ -144,7 +149,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                             ),
                             child: Icon(
                               entry.value,
-                              color: isSelected ? selectedColor : (isDark ? Colors.white70 : Colors.black54),
+                              color: isSelected
+                                  ? selectedColor
+                                  : (isDark ? Colors.white70 : Colors.black54),
                             ),
                           ),
                         );
@@ -156,7 +163,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                     'Pilih Warna',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : AppConstants.textSecondary,
+                      color: isDark
+                          ? Colors.white70
+                          : AppConstants.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -180,7 +189,12 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                               color: color,
                               shape: BoxShape.circle,
                               border: isSelected
-                                  ? Border.all(color: isDark ? Colors.white : Colors.black, width: 3)
+                                  ? Border.all(
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colors.black,
+                                      width: 3,
+                                    )
                                   : null,
                             ),
                           ),
@@ -195,11 +209,13 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                       onPressed: () {
                         if (nameController.text.trim().isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Nama kategori tidak boleh kosong')),
+                            const SnackBar(
+                              content: Text('Nama kategori tidak boleh kosong'),
+                            ),
                           );
                           return;
                         }
-                        
+
                         final newCategory = CategoryModel(
                           name: nameController.text.trim(),
                           icon: selectedIcon,
@@ -207,7 +223,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                           type: type,
                         );
 
-                        context.read<CategoryProvider>().addCategory(newCategory);
+                        context.read<CategoryProvider>().addCategory(
+                          newCategory,
+                        );
                         Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
@@ -217,7 +235,10 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text('Simpan', style: TextStyle(fontSize: 16, color: Colors.white)),
+                      child: const Text(
+                        'Simpan',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -235,7 +256,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus Kategori'),
-        content: Text('Apakah Anda yakin ingin menghapus kategori "${category.name}"?'),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus kategori "${category.name}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -248,7 +271,10 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
               }
               Navigator.pop(context);
             },
-            child: const Text('Hapus', style: TextStyle(color: AppConstants.errorColor)),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: AppConstants.errorColor),
+            ),
           ),
         ],
       ),
@@ -262,14 +288,20 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
           return const Center(child: CircularProgressIndicator());
         }
 
-        final categories = provider.categories.where((c) => c.type == type).toList();
+        final categories = provider.categories
+            .where((c) => c.type == type)
+            .toList();
 
         if (categories.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.category_outlined, size: 64, color: AppConstants.textSecondary),
+                Icon(
+                  Icons.category_outlined,
+                  size: 64,
+                  color: AppConstants.textSecondary,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Belum ada kategori',
@@ -291,12 +323,15 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
             final isDark = Theme.of(context).brightness == Brightness.dark;
 
             return ListTile(
-              contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 4,
+                horizontal: 8,
+              ),
               leading: Container(
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.15),
+                  color: color.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: color),
@@ -309,7 +344,10 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
                 ),
               ),
               trailing: IconButton(
-                icon: const Icon(Icons.delete_outline, color: AppConstants.errorColor),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: AppConstants.errorColor,
+                ),
                 onPressed: () => _confirmDeleteCategory(context, category),
               ),
             );
@@ -325,7 +363,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
     final textColor = isDark ? Colors.white : AppConstants.textPrimary;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121212) : AppConstants.backgroundColor,
+      backgroundColor: isDark
+          ? const Color(0xFF121212)
+          : AppConstants.backgroundColor,
       appBar: AppBar(
         title: const Text('Kelola Kategori'),
         elevation: 0,
@@ -351,7 +391,9 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          final type = _tabController.index == 0 ? TransactionType.expense : TransactionType.income;
+          final type = _tabController.index == 0
+              ? TransactionType.expense
+              : TransactionType.income;
           _showAddCategoryDialog(context, type);
         },
         backgroundColor: AppConstants.primaryColor,

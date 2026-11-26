@@ -8,14 +8,15 @@ class ProfessionalChartWidget extends StatefulWidget {
   final bool showLegend;
 
   const ProfessionalChartWidget({
-    Key? key,
+    super.key,
     required this.incomeData,
     required this.expenseData,
     this.showLegend = true,
-  }) : super(key: key);
+  });
 
   @override
-  State<ProfessionalChartWidget> createState() => _ProfessionalChartWidgetState();
+  State<ProfessionalChartWidget> createState() =>
+      _ProfessionalChartWidgetState();
 }
 
 class _ProfessionalChartWidgetState extends State<ProfessionalChartWidget> {
@@ -38,8 +39,8 @@ class _ProfessionalChartWidgetState extends State<ProfessionalChartWidget> {
                       _touchedIndex = -1;
                       return;
                     }
-                    _touchedIndex = pieTouchResponse
-                        .touchedSection!.touchedSectionIndex;
+                    _touchedIndex =
+                        pieTouchResponse.touchedSection!.touchedSectionIndex;
                   });
                 },
               ),
@@ -50,22 +51,20 @@ class _ProfessionalChartWidgetState extends State<ProfessionalChartWidget> {
             ),
           ),
         ),
-        if (widget.showLegend) ...[
-          const SizedBox(height: 24),
-          _buildLegend(),
-        ],
+        if (widget.showLegend) ...[const SizedBox(height: 24), _buildLegend()],
       ],
     );
   }
 
   List<PieChartSectionData> _buildSections() {
-    final total = widget.incomeData.fold<double>(0, (a, b) => a + b) +
+    final total =
+        widget.incomeData.fold<double>(0, (a, b) => a + b) +
         widget.expenseData.fold<double>(0, (a, b) => a + b);
 
     if (total == 0) {
       return [
         PieChartSectionData(
-          color: Colors.grey.withOpacity(0.3),
+          color: Colors.grey.withValues(alpha: 0.3),
           value: 1,
           showTitle: false,
           radius: 40,
@@ -152,7 +151,7 @@ class _ProfessionalChartWidgetState extends State<ProfessionalChartWidget> {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: color, size: 16),
@@ -160,10 +159,7 @@ class _ProfessionalChartWidgetState extends State<ProfessionalChartWidget> {
         const SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ],
     );
@@ -190,7 +186,7 @@ class _Badge extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.4),
+            color: color.withValues(alpha: 0.4),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

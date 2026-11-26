@@ -73,7 +73,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
 
       String userName = 'Pengguna';
       if (updatedUser != null) {
-        if (updatedUser.displayName != null && updatedUser.displayName!.isNotEmpty) {
+        if (updatedUser.displayName != null &&
+            updatedUser.displayName!.isNotEmpty) {
           userName = updatedUser.displayName!;
         } else if (updatedUser.email != null && updatedUser.email!.isNotEmpty) {
           // Jika nama kosong (misal akun lama), gunakan bagian depan email
@@ -110,9 +111,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Setup PIN'),
-      ),
+      appBar: AppBar(title: const Text('Setup PIN')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -133,10 +132,17 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
             final sectionSpacing = _getSectionSpacing(screenHeight);
 
             // Number pad sizing
-            final numberButtonSize = _getNumberButtonSize(screenHeight, screenWidth);
+            final numberButtonSize = _getNumberButtonSize(
+              screenHeight,
+              screenWidth,
+            );
             final numberFontSize = _getNumberFontSize(screenHeight);
-            final numberPadVerticalPadding = _getNumberPadVerticalPadding(screenHeight);
-            final numberPadHorizontalPadding = _getNumberPadHorizontalPadding(screenWidth);
+            final numberPadVerticalPadding = _getNumberPadVerticalPadding(
+              screenHeight,
+            );
+            final numberPadHorizontalPadding = _getNumberPadHorizontalPadding(
+              screenWidth,
+            );
 
             // PIN dots sizing
             final pinDotSize = _getPinDotSize(screenHeight);
@@ -150,12 +156,18 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     physics: const ClampingScrollPhysics(),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight -
-                            _getNumberPadHeight(numberButtonSize, numberPadVerticalPadding),
+                        minHeight:
+                            constraints.maxHeight -
+                            _getNumberPadHeight(
+                              numberButtonSize,
+                              numberPadVerticalPadding,
+                            ),
                       ),
                       child: Padding(
                         padding: EdgeInsets.symmetric(
-                          horizontal: isVerySmallScreen ? 12 : AppConstants.paddingLarge,
+                          horizontal: isVerySmallScreen
+                              ? 12
+                              : AppConstants.paddingLarge,
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -167,7 +179,9 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                               width: iconContainerSize,
                               height: iconContainerSize,
                               decoration: BoxDecoration(
-                                color: AppConstants.primaryOrange.withOpacity(0.1),
+                                color: AppConstants.primaryOrange.withValues(
+                                  alpha: 0.1,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -184,9 +198,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 _isConfirming ? 'Konfirmasi PIN' : 'Buat PIN',
-                                style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                                      fontSize: titleFontSize,
-                                    ),
+                                style: Theme.of(context).textTheme.displaySmall
+                                    ?.copyWith(fontSize: titleFontSize),
                               ),
                             ),
 
@@ -203,7 +216,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                                   _isConfirming
                                       ? 'Masukkan PIN yang sama untuk konfirmasi'
                                       : 'Buat 6 digit PIN untuk keamanan akun Anda',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
                                         color: AppConstants.textSecondary,
                                         fontSize: subtitleFontSize,
                                       ),
@@ -224,11 +238,14 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                             if (_errorMessage.isNotEmpty)
                               Padding(
                                 padding: EdgeInsets.only(
-                                  top: isVerySmallScreen ? 8 : AppConstants.paddingMedium,
+                                  top: isVerySmallScreen
+                                      ? 8
+                                      : AppConstants.paddingMedium,
                                 ),
                                 child: Text(
                                   _errorMessage,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
                                         color: AppConstants.errorColor,
                                         fontSize: subtitleFontSize,
                                       ),
@@ -299,10 +316,10 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     final heightBased = screenHeight < 450
         ? 44.0
         : screenHeight < 550
-            ? 52.0
-            : screenHeight < 700
-                ? 60.0
-                : 72.0;
+        ? 52.0
+        : screenHeight < 700
+        ? 60.0
+        : 72.0;
 
     // Also consider width (for narrow phones)
     final widthBased = (screenWidth - 80) / 4; // 4 = 3 buttons + spacing
@@ -350,10 +367,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     return (buttonSize * 4) + (verticalPadding * 10) + 20;
   }
 
-  Widget _buildPinDots({
-    required double dotSize,
-    required double spacing,
-  }) {
+  Widget _buildPinDots({required double dotSize, required double spacing}) {
     final currentPin = _isConfirming ? _confirmPin : _pin;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -391,7 +405,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
           ),
         ],
@@ -490,7 +504,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: number == '0' && _confirmPin.isEmpty
-              ? AppConstants.primaryOrange.withOpacity(0.1)
+              ? AppConstants.primaryOrange.withValues(alpha: 0.1)
               : null,
         ),
         child: Center(

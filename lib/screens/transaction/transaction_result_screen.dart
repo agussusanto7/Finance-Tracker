@@ -29,18 +29,25 @@ class TransactionResultScreen extends StatefulWidget {
   });
 
   @override
-  State<TransactionResultScreen> createState() => _TransactionResultScreenState();
+  State<TransactionResultScreen> createState() =>
+      _TransactionResultScreenState();
 }
 
 class _TransactionResultScreenState extends State<TransactionResultScreen> {
-  List<TransactionModel> _getFilteredTransactions(TransactionProvider provider) {
+  List<TransactionModel> _getFilteredTransactions(
+    TransactionProvider provider,
+  ) {
     List<TransactionModel> filtered = List.from(provider.transactions);
 
     // Filter by type
     if (widget.transactionType == 'Pemasukan') {
-      filtered = filtered.where((t) => t.type == TransactionType.income).toList();
+      filtered = filtered
+          .where((t) => t.type == TransactionType.income)
+          .toList();
     } else if (widget.transactionType == 'Pengeluaran') {
-      filtered = filtered.where((t) => t.type == TransactionType.expense).toList();
+      filtered = filtered
+          .where((t) => t.type == TransactionType.expense)
+          .toList();
     }
 
     // Filter by date
@@ -51,15 +58,25 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
     if (widget.period == 'Hari Ini') {
       start = DateFormatter.getStartOfDay(now);
     } else if (widget.period == '1 Minggu') {
-      start = DateFormatter.getStartOfDay(now.subtract(const Duration(days: 7)));
+      start = DateFormatter.getStartOfDay(
+        now.subtract(const Duration(days: 7)),
+      );
     } else if (widget.period == '1 Bulan') {
-      start = DateFormatter.getStartOfDay(DateTime(now.year, now.month - 1, now.day));
+      start = DateFormatter.getStartOfDay(
+        DateTime(now.year, now.month - 1, now.day),
+      );
     } else if (widget.period == 'Pilih Tanggal') {
       start = DateFormatter.getStartOfDay(widget.startDate ?? now);
       end = DateFormatter.getEndOfDay(widget.endDate ?? now);
     }
 
-    filtered = filtered.where((t) => t.date.isAfter(start) && (t.date.isBefore(end) || t.date.isAtSameMomentAs(end))).toList();
+    filtered = filtered
+        .where(
+          (t) =>
+              t.date.isAfter(start) &&
+              (t.date.isBefore(end) || t.date.isAtSameMomentAs(end)),
+        )
+        .toList();
 
     // Sort descending by date
     filtered.sort((a, b) => b.date.compareTo(a.date));
@@ -70,10 +87,7 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Riwayat'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Riwayat'), centerTitle: true),
       body: Consumer<TransactionProvider>(
         builder: (context, provider, child) {
           final transactions = _getFilteredTransactions(provider);
@@ -107,7 +121,7 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
       scrollDirection: Axis.horizontal,
       child: SingleChildScrollView(
         child: DataTable(
-          headingRowColor: MaterialStateProperty.all(AppConstants.primaryColor),
+          headingRowColor: WidgetStateProperty.all(AppConstants.primaryColor),
           headingTextStyle: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -124,7 +138,7 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
             return DataRow(
               cells: [
                 DataCell(
-                  Container(
+                  SizedBox(
                     width: 150,
                     child: Text(
                       '${t.category}\n${t.note ?? ''}',
@@ -138,7 +152,9 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
                   Text(
                     isIncome ? 'K' : 'D',
                     style: TextStyle(
-                      color: isIncome ? AppConstants.successColor : AppConstants.errorColor,
+                      color: isIncome
+                          ? AppConstants.successColor
+                          : AppConstants.errorColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -182,11 +198,11 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppConstants.primaryColor,
           padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
-        onPressed: transactions.isEmpty ? null : () => _exportTransactions(transactions),
+        onPressed: transactions.isEmpty
+            ? null
+            : () => _exportTransactions(transactions),
         child: const Text(
           'Download',
           style: TextStyle(
@@ -199,7 +215,9 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
     );
   }
 
-  Future<void> _exportTransactions(List<TransactionModel> transactionsToExport) async {
+  Future<void> _exportTransactions(
+    List<TransactionModel> transactionsToExport,
+  ) async {
     final action = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -222,7 +240,7 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
 
     try {
       List<List<dynamic>> rows = [
-        ["Uraian", "Kategori", "Tipe", "Tanggal", "Nominal"]
+        ["Uraian", "Kategori", "Tipe", "Tanggal", "Nominal"],
       ];
 
       for (var t in transactionsToExport) {
@@ -231,12 +249,12 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
           t.category,
           t.type == TransactionType.income ? 'Pemasukan' : 'Pengeluaran',
           DateFormatter.formatDateTime(t.date),
-          CurrencyFormatter.formatCurrency(t.amount)
+          CurrencyFormatter.formatCurrency(t.amount),
         ]);
       }
 
       String csvString = Csv().encode(rows);
-      
+
       if (action == 'save') {
         final bytes = Uint8List.fromList(utf8.encode(csvString));
         final result = await FileSaver.instance.saveAs(
@@ -265,15 +283,16 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
         final path = "${directory.path}/transaksi_keuangan.csv";
         final file = File(path);
         await file.writeAsString(csvString);
-        
+
         final shareResult = await SharePlus.instance.share(
           ShareParams(
-            files: [XFile(path)], 
+            files: [XFile(path)],
             text: 'Berikut adalah data transaksi Anda.',
           ),
         );
 
-        if (context.mounted && shareResult.status != ShareResultStatus.dismissed) {
+        if (context.mounted &&
+            shareResult.status != ShareResultStatus.dismissed) {
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
@@ -291,9 +310,9 @@ class _TransactionResultScreenState extends State<TransactionResultScreen> {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal mengekspor data: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal mengekspor data: $e')));
       }
     }
   }

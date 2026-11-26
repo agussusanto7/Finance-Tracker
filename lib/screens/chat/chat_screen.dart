@@ -224,7 +224,8 @@ class _ChatScreenState extends State<ChatScreen> {
         final note = (tx.note?.isNotEmpty ?? false)
             ? ' (Catatan: ${tx.note})'
             : '';
-        final timeStr = '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}';
+        final timeStr =
+            '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}';
         contextStr +=
             "- [${tx.date.toString().substring(0, 10)} $timeStr] ${tx.category} ($type): $amt$note\n";
       }
@@ -282,9 +283,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const ChatFotoScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const ChatFotoScreen()),
               );
             },
           ),
@@ -352,7 +351,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       Text(
                         'AI sedang mengetik...',
                         style: TextStyle(
-                          color: cs.onSurface.withOpacity(0.5),
+                          color: cs.onSurface.withValues(alpha: 0.5),
                           fontSize: 12,
                         ),
                       ),
@@ -386,7 +385,7 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           if (!isUser) ...[
             CircleAvatar(
-              backgroundColor: AppConstants.primaryColor.withOpacity(0.1),
+              backgroundColor: AppConstants.primaryColor.withValues(alpha: 0.1),
               child: Icon(
                 Icons.smart_toy_rounded,
                 color: AppConstants.primaryColor,
@@ -407,7 +406,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 5,
                     offset: const Offset(0, 2),
                   ),
@@ -444,7 +443,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: TextStyle(
                       color: isUser
                           ? Colors.white70
-                          : cs.onSurface.withOpacity(0.5),
+                          : cs.onSurface.withValues(alpha: 0.5),
                       fontSize: 10,
                     ),
                   ),
@@ -470,7 +469,7 @@ class _ChatScreenState extends State<ChatScreen> {
         color: cs.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -4),
           ),
@@ -488,7 +487,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   hintText: _isLoading
                       ? 'Menunggu balasan...'
                       : 'Ketik pesan...',
-                  hintStyle: TextStyle(color: cs.onSurface.withOpacity(0.5)),
+                  hintStyle: TextStyle(
+                    color: cs.onSurface.withValues(alpha: 0.5),
+                  ),
                   filled: true,
                   fillColor: Theme.of(context).scaffoldBackgroundColor,
                   contentPadding: const EdgeInsets.symmetric(

@@ -28,16 +28,12 @@ class AppTheme {
           fontWeight: FontWeight.w600,
           color: AppConstants.textPrimary,
         ),
-        iconTheme: const IconThemeData(
-          color: AppConstants.textPrimary,
-        ),
+        iconTheme: const IconThemeData(color: AppConstants.textPrimary),
       ),
       cardTheme: CardThemeData(
         color: AppConstants.cardBackground,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -47,10 +43,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 16,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -73,10 +66,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 16,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -186,9 +176,7 @@ class AppTheme {
         backgroundColor: AppConstants.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerTheme: const DividerThemeData(
         color: AppConstants.dividerColor,
@@ -198,16 +186,12 @@ class AppTheme {
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppConstants.cardBackground,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(20),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppConstants.cardBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
     );
   }
@@ -232,17 +216,12 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
       ),
       cardTheme: CardThemeData(
         color: const Color(0xFF1E1E2E),
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -252,16 +231,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 16,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppConstants.primaryColor,
-        ),
+        style: TextButton.styleFrom(foregroundColor: AppConstants.primaryColor),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -346,9 +320,7 @@ class AppTheme {
         backgroundColor: AppConstants.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerTheme: const DividerThemeData(
         color: Color(0xFF333333),
@@ -361,10 +333,7 @@ class AppTheme {
   static BoxDecoration get appBarGradient {
     return BoxDecoration(
       gradient: LinearGradient(
-        colors: [
-          AppConstants.primaryColor,
-          AppConstants.gradientEnd,
-        ],
+        colors: [AppConstants.primaryColor, AppConstants.gradientEnd],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -374,17 +343,14 @@ class AppTheme {
   static BoxDecoration get cardGradient {
     return BoxDecoration(
       gradient: LinearGradient(
-        colors: [
-          AppConstants.primaryColor,
-          AppConstants.gradientEnd,
-        ],
+        colors: [AppConstants.primaryColor, AppConstants.gradientEnd],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
       borderRadius: BorderRadius.circular(24),
       boxShadow: [
         BoxShadow(
-          color: AppConstants.primaryColor.withOpacity(0.4),
+          color: AppConstants.primaryColor.withValues(alpha: 0.4),
           blurRadius: 20,
           offset: const Offset(0, 10),
         ),

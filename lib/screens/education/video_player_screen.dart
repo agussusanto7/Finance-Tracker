@@ -16,7 +16,7 @@ class VideoPlayerScreen extends StatefulWidget {
 
 class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   late YoutubePlayerController _controller;
-  
+
   // State untuk interaktivitas tombol
   bool _isLiked = false;
   bool _isDisliked = false;
@@ -96,14 +96,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      
+
                       // Action Row (Like, Share, etc.)
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
                             _buildActionButton(
-                              icon: _isLiked ? Icons.thumb_up_alt : Icons.thumb_up_alt_outlined,
+                              icon: _isLiked
+                                  ? Icons.thumb_up_alt
+                                  : Icons.thumb_up_alt_outlined,
                               label: 'Suka',
                               isActive: _isLiked,
                               onTap: () {
@@ -114,7 +116,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               },
                             ),
                             _buildActionButton(
-                              icon: _isDisliked ? Icons.thumb_down_alt : Icons.thumb_down_alt_outlined,
+                              icon: _isDisliked
+                                  ? Icons.thumb_down_alt
+                                  : Icons.thumb_down_alt_outlined,
                               label: 'Tidak Suka',
                               isActive: _isDisliked,
                               onTap: () {
@@ -129,7 +133,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               label: 'Bagikan',
                               onTap: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Membuka menu bagikan...')),
+                                  const SnackBar(
+                                    content: Text('Membuka menu bagikan...'),
+                                  ),
                                 );
                               },
                             ),
@@ -138,27 +144,49 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               label: 'Download',
                               onTap: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Fitur download khusus YouTube Premium')),
+                                  const SnackBar(
+                                    content: Text(
+                                      'Fitur download khusus YouTube Premium',
+                                    ),
+                                  ),
                                 );
                               },
                             ),
                             Consumer<SavedVideoProvider>(
                               builder: (context, savedProvider, child) {
-                                final isSaved = savedProvider.isSaved(widget.video.id);
+                                final isSaved = savedProvider.isSaved(
+                                  widget.video.id,
+                                );
                                 return _buildActionButton(
-                                  icon: isSaved ? Icons.bookmark : Icons.bookmark_outline,
+                                  icon: isSaved
+                                      ? Icons.bookmark
+                                      : Icons.bookmark_outline,
                                   label: 'Simpan',
                                   isActive: isSaved,
                                   onTap: () {
                                     if (isSaved) {
-                                      savedProvider.removeVideo(widget.video.id);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Dihapus dari daftar putar tersimpan')),
+                                      savedProvider.removeVideo(
+                                        widget.video.id,
+                                      );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Dihapus dari daftar putar tersimpan',
+                                          ),
+                                        ),
                                       );
                                     } else {
                                       savedProvider.saveVideo(widget.video);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Video berhasil disimpan! Cek di Pengaturan.')),
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Video berhasil disimpan! Cek di Pengaturan.',
+                                          ),
+                                        ),
                                       );
                                     }
                                   },
@@ -168,11 +196,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                           ],
                         ),
                       ),
-                      
+
                       const SizedBox(height: 16),
                       const Divider(),
                       const SizedBox(height: 8),
-                      
+
                       // Channel Row
                       Row(
                         children: [
@@ -181,7 +209,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                             backgroundColor: Colors.grey.shade300,
                             child: Text(
                               widget.video.channelTitle[0].toUpperCase(),
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black54,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -215,15 +246,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                             },
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 300),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
-                                color: _isSubscribed ? Colors.grey.shade200 : Colors.black,
+                                color: _isSubscribed
+                                    ? Colors.grey.shade200
+                                    : Colors.black,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
                                 _isSubscribed ? 'Disubscribe' : 'Subscribe',
                                 style: TextStyle(
-                                  color: _isSubscribed ? Colors.black87 : Colors.white,
+                                  color: _isSubscribed
+                                      ? Colors.black87
+                                      : Colors.white,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -231,16 +269,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                           ),
                         ],
                       ),
-                      
+
                       const SizedBox(height: 12),
                       const Divider(),
                       const SizedBox(height: 8),
-                      
+
                       // Kolom Komentar (Dummy)
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.withOpacity(0.1),
+                          color: Colors.grey.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Column(
@@ -250,12 +288,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               children: [
                                 Text(
                                   'Komentar',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
                                 ),
                                 SizedBox(width: 8),
                                 Text(
                                   '842',
-                                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 14,
+                                  ),
                                 ),
                               ],
                             ),
@@ -264,7 +308,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               children: [
                                 const CircleAvatar(
                                   radius: 14,
-                                  backgroundImage: NetworkImage('https://i.pravatar.cc/100'),
+                                  backgroundImage: NetworkImage(
+                                    'https://i.pravatar.cc/100',
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -305,12 +351,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? Colors.black.withOpacity(0.08) : Colors.grey.withOpacity(0.1),
+          color: isActive
+              ? Colors.black.withValues(alpha: 0.08)
+              : Colors.grey.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: isActive ? Colors.black : Colors.black87),
+            Icon(
+              icon,
+              size: 20,
+              color: isActive ? Colors.black : Colors.black87,
+            ),
             const SizedBox(width: 6),
             Text(
               label,

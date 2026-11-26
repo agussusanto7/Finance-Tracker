@@ -338,12 +338,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? _primaryColor
-                                : _primaryColor.withOpacity(isDark ? 0.2 : 0.1),
+                                : _primaryColor.withValues(
+                                    alpha: isDark ? 0.2 : 0.1,
+                                  ),
                             borderRadius: BorderRadius.circular(sw * 0.04),
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: _primaryColor.withOpacity(0.4),
+                                      color: _primaryColor.withValues(
+                                        alpha: 0.4,
+                                      ),
                                       blurRadius: sw * 0.025,
                                       offset: const Offset(0, 4),
                                     ),
@@ -414,7 +418,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             onTap: () => Navigator.pop(context),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.25),
+                color: Colors.white.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(sw * 0.03),
               ),
               child: Icon(
@@ -512,7 +516,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: _primaryColor.withOpacity(0.4),
+            color: _primaryColor.withValues(alpha: 0.4),
             blurRadius: sw * 0.07,
             offset: Offset(0, sw * 0.04),
           ),
@@ -617,7 +621,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         borderRadius: BorderRadius.circular(sw * 0.04),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.06),
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
             blurRadius: sw * 0.025,
             offset: Offset(0, sw * 0.005),
           ),
@@ -645,7 +649,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   boxShadow: _isIncome
                       ? [
                           BoxShadow(
-                            color: AppConstants.successColor.withOpacity(0.35),
+                            color: AppConstants.successColor.withValues(
+                              alpha: 0.35,
+                            ),
                             blurRadius: sw * 0.02,
                             offset: const Offset(0, 2),
                           ),
@@ -698,7 +704,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   boxShadow: !_isIncome
                       ? [
                           BoxShadow(
-                            color: AppConstants.errorColor.withOpacity(0.35),
+                            color: AppConstants.errorColor.withValues(
+                              alpha: 0.35,
+                            ),
                             blurRadius: sw * 0.02,
                             offset: const Offset(0, 2),
                           ),
@@ -771,13 +779,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               borderRadius: BorderRadius.circular(sw * 0.04),
               border: Border.all(
                 color: _selectedCategory != null
-                    ? _primaryColor.withOpacity(0.5)
+                    ? _primaryColor.withValues(alpha: 0.5)
                     : Colors.transparent,
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(isDark ? 0.3 : 0.06),
+                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
                   blurRadius: sw * 0.025,
                   offset: Offset(0, sw * 0.005),
                 ),
@@ -791,9 +799,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   height: sw * 0.115,
                   decoration: BoxDecoration(
                     color: _selectedCategory != null
-                        ? _primaryColor.withOpacity(isDark ? 0.25 : 0.12)
+                        ? _primaryColor.withValues(alpha: isDark ? 0.25 : 0.12)
                         : (isDark
-                              ? Colors.white.withOpacity(0.08)
+                              ? Colors.white.withValues(alpha: 0.08)
                               : const Color(0xFFF0F0F0)),
                     borderRadius: BorderRadius.circular(sw * 0.033),
                   ),
@@ -842,7 +850,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   height: sw * 0.08,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withOpacity(0.07)
+                        ? Colors.white.withValues(alpha: 0.07)
                         : const Color(0xFFF5F5F5),
                     borderRadius: BorderRadius.circular(sw * 0.025),
                   ),
@@ -876,7 +884,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         borderRadius: BorderRadius.circular(sw * 0.04),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.06),
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
             blurRadius: sw * 0.025,
             offset: Offset(0, sw * 0.005),
           ),
@@ -902,7 +910,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     height: sw * 0.115,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFF1A237E).withOpacity(0.4)
+                          ? const Color(0xFF1A237E).withValues(alpha: 0.4)
                           : const Color(0xFFEEF2FF),
                       borderRadius: BorderRadius.circular(sw * 0.033),
                     ),
@@ -943,7 +951,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     height: sw * 0.08,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? Colors.white.withOpacity(0.07)
+                          ? Colors.white.withValues(alpha: 0.07)
                           : const Color(0xFFF5F5F5),
                       borderRadius: BorderRadius.circular(sw * 0.025),
                     ),
@@ -976,7 +984,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   height: sw * 0.115,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF4A1A7E).withOpacity(0.4)
+                        ? const Color(0xFF4A1A7E).withValues(alpha: 0.4)
                         : const Color(0xFFF3E8FF),
                     borderRadius: BorderRadius.circular(sw * 0.033),
                   ),
@@ -1051,7 +1059,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         borderRadius: BorderRadius.circular(sw * 0.04),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.06),
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
             blurRadius: sw * 0.025,
             offset: Offset(0, sw * 0.005),
           ),
@@ -1074,7 +1082,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   height: sw * 0.115,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF7C2D00).withOpacity(0.4)
+                        ? const Color(0xFF7C2D00).withValues(alpha: 0.4)
                         : const Color(0xFFFFF7ED),
                     borderRadius: BorderRadius.circular(sw * 0.033),
                   ),
@@ -1114,7 +1122,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withOpacity(0.07)
+                        ? Colors.white.withValues(alpha: 0.07)
                         : const Color(0xFFF0F0F0),
                     borderRadius: BorderRadius.circular(sw * 0.02),
                   ),
@@ -1146,7 +1154,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         height: sw * 0.45,
                         decoration: BoxDecoration(
                           color: isDark
-                              ? Colors.white.withOpacity(0.06)
+                              ? Colors.white.withValues(alpha: 0.06)
                               : Colors.grey[100],
                           borderRadius: BorderRadius.circular(sw * 0.03),
                         ),
@@ -1170,7 +1178,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       child: Container(
                         padding: EdgeInsets.all(sw * 0.013),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.55),
+                          color: Colors.black.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(sw * 0.05),
                         ),
                         child: Icon(
@@ -1194,7 +1202,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 padding: EdgeInsets.symmetric(vertical: sw * 0.033),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withOpacity(0.05)
+                      ? Colors.white.withValues(alpha: 0.05)
                       : const Color(0xFFF8F9FA),
                   borderRadius: BorderRadius.circular(sw * 0.03),
                   border: Border.all(
@@ -1247,7 +1255,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         borderRadius: BorderRadius.circular(sw * 0.04),
         boxShadow: [
           BoxShadow(
-            color: _primaryColor.withOpacity(0.45),
+            color: _primaryColor.withValues(alpha: 0.45),
             blurRadius: sw * 0.04,
             offset: Offset(0, sw * 0.015),
           ),

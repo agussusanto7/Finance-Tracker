@@ -342,8 +342,8 @@ class _AudioDialogScreenState extends State<AudioDialogScreen>
                   height: 150 + (scale * 30),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppConstants.primaryColor.withOpacity(
-                      0.1 + (scale * 0.15),
+                    color: AppConstants.primaryColor.withValues(
+                      alpha: 0.1 + (scale * 0.15),
                     ),
                   ),
                   child: Center(
@@ -355,7 +355,9 @@ class _AudioDialogScreenState extends State<AudioDialogScreen>
                         color: AppConstants.primaryColor,
                         boxShadow: [
                           BoxShadow(
-                            color: AppConstants.primaryColor.withOpacity(0.4),
+                            color: AppConstants.primaryColor.withValues(
+                              alpha: 0.4,
+                            ),
                             blurRadius: 20,
                             spreadRadius: 5,
                           ),
@@ -384,7 +386,7 @@ class _AudioDialogScreenState extends State<AudioDialogScreen>
                   style: TextStyle(
                     fontSize: 16,
                     fontStyle: FontStyle.italic,
-                    color: cs.onSurface.withOpacity(0.7),
+                    color: cs.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
               ),
@@ -409,7 +411,7 @@ class _AudioDialogScreenState extends State<AudioDialogScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, -5),
                   ),
@@ -433,14 +435,14 @@ class _AudioDialogScreenState extends State<AudioDialogScreen>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: _isLoudSpeaker
-                            ? AppConstants.primaryColor.withOpacity(0.2)
-                            : cs.onSurface.withOpacity(0.05),
+                            ? AppConstants.primaryColor.withValues(alpha: 0.2)
+                            : cs.onSurface.withValues(alpha: 0.05),
                       ),
                       child: Icon(
                         _isLoudSpeaker ? Icons.volume_up : Icons.volume_down,
                         color: _isLoudSpeaker
                             ? AppConstants.primaryColor
-                            : cs.onSurface.withOpacity(0.5),
+                            : cs.onSurface.withValues(alpha: 0.5),
                         size: 28,
                       ),
                     ),
@@ -478,7 +480,7 @@ class _AudioDialogScreenState extends State<AudioDialogScreen>
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.red.withOpacity(0.1),
+                        color: Colors.red.withValues(alpha: 0.1),
                       ),
                       child: const Icon(
                         Icons.call_end,

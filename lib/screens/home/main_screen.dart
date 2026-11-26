@@ -8,7 +8,7 @@ import '../calculator/calculator_screen.dart'; // Import halaman kalkulator
 
 class MainScreen extends StatefulWidget {
   final int initialIndex;
-  
+
   const MainScreen({super.key, this.initialIndex = 0});
 
   @override
@@ -57,10 +57,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildMobileLayout(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _screens),
       floatingActionButton: _buildFab(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _buildBottomNavBar(context),
@@ -69,7 +66,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildTabletLayout(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Scaffold(
       body: Row(
@@ -116,12 +113,13 @@ class _MainScreenState extends State<MainScreen> {
               ),
             ],
           ),
-          VerticalDivider(thickness: 1, width: 1, color: cs.onSurface.withOpacity(0.1)),
+          VerticalDivider(
+            thickness: 1,
+            width: 1,
+            color: cs.onSurface.withValues(alpha: 0.1),
+          ),
           Expanded(
-            child: IndexedStack(
-              index: _currentIndex,
-              children: _screens,
-            ),
+            child: IndexedStack(index: _currentIndex, children: _screens),
           ),
         ],
       ),
@@ -130,7 +128,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildDesktopLayout(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Scaffold(
       body: Row(
@@ -167,7 +165,11 @@ class _MainScreenState extends State<MainScreen> {
                       icon: const Icon(Icons.calculate, color: Colors.white),
                       label: const Text(
                         'Kalkulator',
-                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppConstants.primaryColor,
@@ -180,28 +182,49 @@ class _MainScreenState extends State<MainScreen> {
                 ),
                 const SizedBox(height: 32),
                 _buildSidebarItem(context, Icons.home_rounded, 'Beranda', 0),
-                _buildSidebarItem(context, Icons.receipt_long_rounded, 'Transaksi', 1),
-                _buildSidebarItem(context, Icons.pie_chart_rounded, 'Statistik', 2),
-                _buildSidebarItem(context, Icons.settings_rounded, 'Pengaturan', 3),
+                _buildSidebarItem(
+                  context,
+                  Icons.receipt_long_rounded,
+                  'Transaksi',
+                  1,
+                ),
+                _buildSidebarItem(
+                  context,
+                  Icons.pie_chart_rounded,
+                  'Statistik',
+                  2,
+                ),
+                _buildSidebarItem(
+                  context,
+                  Icons.settings_rounded,
+                  'Pengaturan',
+                  3,
+                ),
               ],
             ),
           ),
-          VerticalDivider(thickness: 1, width: 1, color: cs.onSurface.withOpacity(0.1)),
+          VerticalDivider(
+            thickness: 1,
+            width: 1,
+            color: cs.onSurface.withValues(alpha: 0.1),
+          ),
           Expanded(
-            child: IndexedStack(
-              index: _currentIndex,
-              children: _screens,
-            ),
+            child: IndexedStack(index: _currentIndex, children: _screens),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSidebarItem(BuildContext context, IconData icon, String label, int index) {
+  Widget _buildSidebarItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    int index,
+  ) {
     final isSelected = _currentIndex == index;
     final cs = Theme.of(context).colorScheme;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -213,7 +236,7 @@ class _MainScreenState extends State<MainScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppConstants.primaryColor.withOpacity(0.1)
+                ? AppConstants.primaryColor.withValues(alpha: 0.1)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
@@ -246,17 +269,14 @@ class _MainScreenState extends State<MainScreen> {
       height: 64,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            AppConstants.primaryColor,
-            AppConstants.gradientEnd,
-          ],
+          colors: [AppConstants.primaryColor, AppConstants.gradientEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: AppConstants.primaryColor.withOpacity(0.4),
+            color: AppConstants.primaryColor.withValues(alpha: 0.4),
             blurRadius: 12,
             offset: const Offset(0, 6),
           ),
@@ -267,9 +287,7 @@ class _MainScreenState extends State<MainScreen> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => const CalculatorScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => const CalculatorScreen()),
           );
         },
         backgroundColor: Colors.transparent,
@@ -287,7 +305,7 @@ class _MainScreenState extends State<MainScreen> {
         color: cs.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -300,11 +318,34 @@ class _MainScreenState extends State<MainScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Expanded(child: _buildNavItem(context, Icons.home_rounded, 'Beranda', 0)),
-              Expanded(child: _buildNavItem(context, Icons.receipt_long_rounded, 'Transaksi', 1)),
+              Expanded(
+                child: _buildNavItem(context, Icons.home_rounded, 'Beranda', 0),
+              ),
+              Expanded(
+                child: _buildNavItem(
+                  context,
+                  Icons.receipt_long_rounded,
+                  'Transaksi',
+                  1,
+                ),
+              ),
               const SizedBox(width: 72), // Increased Placeholder for FAB
-              Expanded(child: _buildNavItem(context, Icons.pie_chart_rounded, 'Statistik', 2)),
-              Expanded(child: _buildNavItem(context, Icons.settings_rounded, 'Pengaturan', 3)),
+              Expanded(
+                child: _buildNavItem(
+                  context,
+                  Icons.pie_chart_rounded,
+                  'Statistik',
+                  2,
+                ),
+              ),
+              Expanded(
+                child: _buildNavItem(
+                  context,
+                  Icons.settings_rounded,
+                  'Pengaturan',
+                  3,
+                ),
+              ),
             ],
           ),
         ),
@@ -312,10 +353,15 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  Widget _buildNavItem(BuildContext context, IconData icon, String label, int index) {
+  Widget _buildNavItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    int index,
+  ) {
     final isSelected = _currentIndex == index;
     final cs = Theme.of(context).colorScheme;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return InkWell(
       onTap: () => _onTabTapped(index),
@@ -325,7 +371,7 @@ class _MainScreenState extends State<MainScreen> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppConstants.primaryColor.withOpacity(0.1)
+              ? AppConstants.primaryColor.withValues(alpha: 0.1)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),

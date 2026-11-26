@@ -29,7 +29,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       int count = 0;
       for (int i = integerPart.length - 1; i >= 0; i--) {
         if (count != 0 && count % 3 == 0) {
-          formattedInteger = '.' + formattedInteger;
+          formattedInteger = '.$formattedInteger';
         }
         formattedInteger = integerPart[i] + formattedInteger;
         count++;
@@ -68,11 +68,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           // Abaikan jika bukan angka
         }
       } else if (buttonText == "=") {
-        bool hasOperator = _equation.contains('+') || 
-                           _equation.contains('×') || 
-                           _equation.contains('÷') || 
-                           _equation.lastIndexOf('-') > 0;
-                           
+        bool hasOperator =
+            _equation.contains('+') ||
+            _equation.contains('×') ||
+            _equation.contains('÷') ||
+            _equation.lastIndexOf('-') > 0;
+
         if (!hasOperator && _lastOperation.isNotEmpty) {
           // iPhone behavior: if no operator but we have a last operation, append it
           _equation = _equation + _lastOperation;
@@ -82,7 +83,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           for (int i = _equation.length - 1; i >= 1; i--) {
             if (operators.contains(_equation[i])) {
               // Abaikan tanda +/- jika itu adalah bagian dari eksponen (scientific notation) seperti e+21
-              if ((_equation[i] == '+' || _equation[i] == '-') && i > 0 && (_equation[i - 1].toLowerCase() == 'e')) {
+              if ((_equation[i] == '+' || _equation[i] == '-') &&
+                  i > 0 &&
+                  (_equation[i - 1].toLowerCase() == 'e')) {
                 continue;
               }
               _lastOperation = _equation.substring(i);
@@ -98,9 +101,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _expression = _expression.replaceAll('×', '*');
         _expression = _expression.replaceAll('÷', '/');
         _expression = _expression.replaceAll(',', '.');
-        
+
         // Fix untuk scientific notation (misal 1.18e+21) yang ditafsirkan salah oleh math_expressions
-        _expression = _expression.replaceAllMapped(RegExp(r'e([+-]?\d+)'), (match) {
+        _expression = _expression.replaceAllMapped(RegExp(r'e([+-]?\d+)'), (
+          match,
+        ) {
           return '*10^${match[1]}';
         });
 
@@ -120,13 +125,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
           // Tambahkan ke riwayat global hanya jika ada operasi hitungan
           // (Mencegah spam '=' atau sekadar angka tunggal tersimpan berulang kali)
-          final hasOperator = _expression.contains('+') || 
-                              _expression.contains('*') || 
-                              _expression.contains('/') || 
-                              _expression.lastIndexOf('-') > 0;
+          final hasOperator =
+              _expression.contains('+') ||
+              _expression.contains('*') ||
+              _expression.contains('/') ||
+              _expression.lastIndexOf('-') > 0;
           if (hasOperator) {
             final newHistoryItem = '$_history = $_result';
-            if (_globalCalculationHistory.isEmpty || _globalCalculationHistory.first != newHistoryItem) {
+            if (_globalCalculationHistory.isEmpty ||
+                _globalCalculationHistory.first != newHistoryItem) {
               _globalCalculationHistory.insert(0, newHistoryItem);
             }
           }
@@ -259,7 +266,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                                 fontSize: 14,
                                 color: Theme.of(
                                   context,
-                                ).colorScheme.onSurface.withOpacity(0.6),
+                                ).colorScheme.onSurface.withValues(alpha: 0.6),
                               ),
                             ),
                             subtitle: Text(
@@ -336,7 +343,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                             style: TextStyle(
                               fontSize: 24.0,
                               fontWeight: FontWeight.w400,
-                              color: textColor.withOpacity(0.5),
+                              color: textColor.withValues(alpha: 0.5),
                             ),
                           ),
                         ),
@@ -345,14 +352,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         builder: (context) {
                           final formattedText = _formatEquation(_equation);
                           final textLen = formattedText.length;
-                          
+
                           // Ukuran mengecil lebih agresif agar tidak cepat scroll
                           double currentFontSize = 56.0;
                           if (textLen > 7) currentFontSize = 46.0;
                           if (textLen > 10) currentFontSize = 38.0;
                           if (textLen > 13) currentFontSize = 32.0;
                           if (textLen > 16) currentFontSize = 26.0;
-                          
+
                           return SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             reverse: true,
@@ -365,7 +372,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                               ),
                             ),
                           );
-                        }
+                        },
                       ),
                     ],
                   ),

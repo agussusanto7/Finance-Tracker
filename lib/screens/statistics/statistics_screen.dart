@@ -85,7 +85,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
   Widget _buildPeriodSelector(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final cardBg = cs.surface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Container(
       padding: const EdgeInsets.all(4),
@@ -132,11 +132,14 @@ class _StatisticsScreenState extends State<StatisticsScreen>
   Widget _buildDateNavigator(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     String dateLabel = '';
-    
+
     if (_selectedPeriod == 0) {
-      final startOfWeek = _currentDate.subtract(Duration(days: _currentDate.weekday - 1));
+      final startOfWeek = _currentDate.subtract(
+        Duration(days: _currentDate.weekday - 1),
+      );
       final endOfWeek = startOfWeek.add(const Duration(days: 6));
-      dateLabel = '${DateFormatter.formatShortDate(startOfWeek)} - ${DateFormatter.formatShortDate(endOfWeek)}';
+      dateLabel =
+          '${DateFormatter.formatShortDate(startOfWeek)} - ${DateFormatter.formatShortDate(endOfWeek)}';
     } else if (_selectedPeriod == 1) {
       dateLabel = DateFormatter.formatMonthYear(_currentDate);
     } else {
@@ -153,9 +156,17 @@ class _StatisticsScreenState extends State<StatisticsScreen>
               if (_selectedPeriod == 0) {
                 _currentDate = _currentDate.subtract(const Duration(days: 7));
               } else if (_selectedPeriod == 1) {
-                _currentDate = DateTime(_currentDate.year, _currentDate.month - 1, _currentDate.day);
+                _currentDate = DateTime(
+                  _currentDate.year,
+                  _currentDate.month - 1,
+                  _currentDate.day,
+                );
               } else {
-                _currentDate = DateTime(_currentDate.year - 1, _currentDate.month, _currentDate.day);
+                _currentDate = DateTime(
+                  _currentDate.year - 1,
+                  _currentDate.month,
+                  _currentDate.day,
+                );
               }
             });
           },
@@ -170,13 +181,15 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                   initialDate: _currentDate,
                   firstDate: DateTime(2000),
                   lastDate: DateTime(2100),
-                  initialDatePickerMode: _selectedPeriod == 2 ? DatePickerMode.year : DatePickerMode.day,
+                  initialDatePickerMode: _selectedPeriod == 2
+                      ? DatePickerMode.year
+                      : DatePickerMode.day,
                   builder: (context, child) {
                     return Theme(
                       data: Theme.of(context).copyWith(
-                        colorScheme: Theme.of(context).colorScheme.copyWith(
-                              primary: cs.primary,
-                            ),
+                        colorScheme: Theme.of(
+                          context,
+                        ).colorScheme.copyWith(primary: cs.primary),
                       ),
                       child: child!,
                     );
@@ -192,7 +205,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 decoration: BoxDecoration(
-                  color: cs.primary.withOpacity(0.1),
+                  color: cs.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -226,9 +239,17 @@ class _StatisticsScreenState extends State<StatisticsScreen>
               if (_selectedPeriod == 0) {
                 _currentDate = _currentDate.add(const Duration(days: 7));
               } else if (_selectedPeriod == 1) {
-                _currentDate = DateTime(_currentDate.year, _currentDate.month + 1, _currentDate.day);
+                _currentDate = DateTime(
+                  _currentDate.year,
+                  _currentDate.month + 1,
+                  _currentDate.day,
+                );
               } else {
-                _currentDate = DateTime(_currentDate.year + 1, _currentDate.month, _currentDate.day);
+                _currentDate = DateTime(
+                  _currentDate.year + 1,
+                  _currentDate.month,
+                  _currentDate.day,
+                );
               }
             });
           },
@@ -331,7 +352,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
   }) {
     final cs = Theme.of(context).colorScheme;
     final cardBg = cs.surface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Container(
       width: isFullWidth ? double.infinity : null,
@@ -340,12 +361,12 @@ class _StatisticsScreenState extends State<StatisticsScreen>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [cardBg, cardBg.withOpacity(0.95)],
+          colors: [cardBg, cardBg.withValues(alpha: 0.95)],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -359,7 +380,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.15),
+                  color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, color: color, size: 18),
@@ -412,7 +433,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -442,7 +463,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppConstants.primaryColor.withOpacity(0.1),
+                      color: AppConstants.primaryColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -517,7 +538,12 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                             context: context,
                             data: data,
                             labels: labels,
-                            highlightIndex: (now.year == DateTime.now().year && now.month == DateTime.now().month && now.day == DateTime.now().day) ? now.day - 1 : -1,
+                            highlightIndex:
+                                (now.year == DateTime.now().year &&
+                                    now.month == DateTime.now().month &&
+                                    now.day == DateTime.now().day)
+                                ? now.day - 1
+                                : -1,
                             showDotsAll: false,
                             tooltipPrefix: 'Tgl ',
                           );
@@ -552,7 +578,9 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                             context: context,
                             data: data,
                             labels: labels,
-                            highlightIndex: (now.year == DateTime.now().year) ? now.month - 1 : -1,
+                            highlightIndex: (now.year == DateTime.now().year)
+                                ? now.month - 1
+                                : -1,
                             showDotsAll: true,
                             tooltipPrefix: 'Bln ',
                           );
@@ -568,7 +596,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
 
   List<Widget> _buildWeeklyLegend(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return [
       Row(
@@ -644,8 +672,8 @@ class _StatisticsScreenState extends State<StatisticsScreen>
   }) {
     final cs = Theme.of(context).colorScheme;
     final cardBg = cs.surface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
-    final dividerColor = cs.onSurface.withOpacity(0.12);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
+    final dividerColor = cs.onSurface.withValues(alpha: 0.12);
 
     List<FlSpot> incomeSpots = [];
     List<FlSpot> expenseSpots = [];
@@ -667,202 +695,213 @@ class _StatisticsScreenState extends State<StatisticsScreen>
       padding: const EdgeInsets.only(right: 22, top: 10),
       child: LineChart(
         LineChartData(
-        maxX: maxX,
-        minX: 0,
-        maxY: maxVal * 1.5, // Tambah batas atas agar tooltip panjang tidak terpotong
-        minY: 0,
-        clipData: const FlClipData.all(),
-        lineTouchData: LineTouchData(
-          enabled: true,
-          touchTooltipData: LineTouchTooltipData(
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipColor: (spot) => cardBg,
-            tooltipBorder: BorderSide(color: dividerColor, width: 1),
-            tooltipPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
-            ),
-            getTooltipItems: (touchedSpots) {
-              return touchedSpots.map((spot) {
-                final isIncome = spot.barIndex == 0;
-                final label = spot.x.toInt() < labels.length
-                    ? labels[spot.x.toInt()]
-                    : '';
-                
-                // Hanya tampilkan tanggal/bulan di item pertama agar tidak ganda
-                final isFirst = touchedSpots.indexOf(spot) == 0;
-                final dateStr = (isFirst && label.isNotEmpty) ? '$tooltipPrefix$label\n' : '';
-                
-                return LineTooltipItem(
-                  '$dateStr${isIncome ? 'Pemasukan: ' : 'Pengeluaran: '}${CurrencyFormatter.formatCompact(spot.y)}',
-                  TextStyle(
-                    color: isIncome
-                        ? AppConstants.successColor
-                        : AppConstants.errorColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
-                  ),
-                );
-              }).toList();
-            },
-          ),
-          handleBuiltInTouches: true,
-        ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: dividerColor.withOpacity(0.5), width: 1),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: true,
-          horizontalInterval: hInterval,
-          verticalInterval: maxX / 6,
-          getDrawingHorizontalLine: (value) =>
-              FlLine(color: dividerColor.withOpacity(0.3), strokeWidth: 1),
-          getDrawingVerticalLine: (value) =>
-              FlLine(color: dividerColor.withOpacity(0.3), strokeWidth: 1),
-        ),
-        titlesData: FlTitlesData(
-          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 48,
-              getTitlesWidget: (value, meta) {
-                if (value == 0 || value == meta.max) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Text(
-                    CurrencyFormatter.formatCompact(value),
-                    style: TextStyle(color: textSecondary, fontSize: 9),
-                    textAlign: TextAlign.right,
-                  ),
-                );
+          maxX: maxX,
+          minX: 0,
+          maxY:
+              maxVal *
+              1.5, // Tambah batas atas agar tooltip panjang tidak terpotong
+          minY: 0,
+          clipData: const FlClipData.all(),
+          lineTouchData: LineTouchData(
+            enabled: true,
+            touchTooltipData: LineTouchTooltipData(
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipColor: (spot) => cardBg,
+              tooltipBorder: BorderSide(color: dividerColor, width: 1),
+              tooltipPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              getTooltipItems: (touchedSpots) {
+                return touchedSpots.map((spot) {
+                  final isIncome = spot.barIndex == 0;
+                  final label = spot.x.toInt() < labels.length
+                      ? labels[spot.x.toInt()]
+                      : '';
+
+                  // Hanya tampilkan tanggal/bulan di item pertama agar tidak ganda
+                  final isFirst = touchedSpots.indexOf(spot) == 0;
+                  final dateStr = (isFirst && label.isNotEmpty)
+                      ? '$tooltipPrefix$label\n'
+                      : '';
+
+                  return LineTooltipItem(
+                    '$dateStr${isIncome ? 'Pemasukan: ' : 'Pengeluaran: '}${CurrencyFormatter.formatCompact(spot.y)}',
+                    TextStyle(
+                      color: isIncome
+                          ? AppConstants.successColor
+                          : AppConstants.errorColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  );
+                }).toList();
               },
             ),
+            handleBuiltInTouches: true,
           ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 36, // sedikit diperbesar untuk teks miring
-              interval: 1,
-              getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= labels.length) {
-                  return const SizedBox.shrink();
-                }
-                final label = labels[idx];
-                if (label.isEmpty) return const SizedBox.shrink();
-                final isHighlight = idx == highlightIndex;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Transform.rotate(
-                    angle: -0.6, // Teks miring agar tidak bertabrakan
+          borderData: FlBorderData(
+            show: true,
+            border: Border.all(
+              color: dividerColor.withValues(alpha: 0.5),
+              width: 1,
+            ),
+          ),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: true,
+            horizontalInterval: hInterval,
+            verticalInterval: maxX / 6,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: dividerColor.withValues(alpha: 0.3),
+              strokeWidth: 1,
+            ),
+            getDrawingVerticalLine: (value) => FlLine(
+              color: dividerColor.withValues(alpha: 0.3),
+              strokeWidth: 1,
+            ),
+          ),
+          titlesData: FlTitlesData(
+            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 48,
+                getTitlesWidget: (value, meta) {
+                  if (value == 0 || value == meta.max) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 4),
                     child: Text(
-                      label,
-                      style: TextStyle(
-                        color: isHighlight
-                            ? AppConstants.primaryColor
-                            : textSecondary,
-                        fontSize: 9, // Diperkecil sedikit agar muat
-                        fontWeight: isHighlight
-                            ? FontWeight.bold
-                            : FontWeight.normal,
+                      CurrencyFormatter.formatCompact(value),
+                      style: TextStyle(color: textSecondary, fontSize: 9),
+                      textAlign: TextAlign.right,
+                    ),
+                  );
+                },
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 36, // sedikit diperbesar untuk teks miring
+                interval: 1,
+                getTitlesWidget: (value, meta) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= labels.length) {
+                    return const SizedBox.shrink();
+                  }
+                  final label = labels[idx];
+                  if (label.isEmpty) return const SizedBox.shrink();
+                  final isHighlight = idx == highlightIndex;
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Transform.rotate(
+                      angle: -0.6, // Teks miring agar tidak bertabrakan
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: isHighlight
+                              ? AppConstants.primaryColor
+                              : textSecondary,
+                          fontSize: 9, // Diperkecil sedikit agar muat
+                          fontWeight: isHighlight
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
+          lineBarsData: [
+            // Garis Pemasukan (hijau)
+            LineChartBarData(
+              spots: incomeSpots,
+              isCurved: true,
+              preventCurveOverShooting: true,
+              color: AppConstants.successColor,
+              barWidth: 2.5,
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  colors: [
+                    AppConstants.successColor.withValues(alpha: 0.18),
+                    AppConstants.successColor.withValues(alpha: 0.0),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, bar, index) {
+                  final isHighlight = index == highlightIndex;
+                  final show = showDotsAll || isHighlight;
+                  if (!show) {
+                    return FlDotCirclePainter(
+                      radius: 0,
+                      color: Colors.transparent,
+                      strokeWidth: 0,
+                      strokeColor: Colors.transparent,
+                    );
+                  }
+                  return FlDotCirclePainter(
+                    radius: isHighlight ? 5.5 : 3,
+                    color: AppConstants.successColor,
+                    strokeWidth: isHighlight ? 2 : 0,
+                    strokeColor: Colors.white,
+                  );
+                },
+              ),
+            ),
+            // Garis Pengeluaran (merah)
+            LineChartBarData(
+              spots: expenseSpots,
+              isCurved: true,
+              preventCurveOverShooting: true,
+              color: AppConstants.errorColor,
+              barWidth: 2.5,
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  colors: [
+                    AppConstants.errorColor.withValues(alpha: 0.15),
+                    AppConstants.errorColor.withValues(alpha: 0.0),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, bar, index) {
+                  final isHighlight = index == highlightIndex;
+                  final show = showDotsAll || isHighlight;
+                  if (!show) {
+                    return FlDotCirclePainter(
+                      radius: 0,
+                      color: Colors.transparent,
+                      strokeWidth: 0,
+                      strokeColor: Colors.transparent,
+                    );
+                  }
+                  return FlDotCirclePainter(
+                    radius: isHighlight ? 5.5 : 3,
+                    color: AppConstants.errorColor,
+                    strokeWidth: isHighlight ? 2 : 0,
+                    strokeColor: Colors.white,
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-        lineBarsData: [
-          // Garis Pemasukan (hijau)
-          LineChartBarData(
-            spots: incomeSpots,
-            isCurved: true,
-            preventCurveOverShooting: true,
-            color: AppConstants.successColor,
-            barWidth: 2.5,
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                colors: [
-                  AppConstants.successColor.withOpacity(0.18),
-                  AppConstants.successColor.withOpacity(0.0),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            dotData: FlDotData(
-              show: true,
-              getDotPainter: (spot, percent, bar, index) {
-                final isHighlight = index == highlightIndex;
-                final show = showDotsAll || isHighlight;
-                if (!show) {
-                  return FlDotCirclePainter(
-                    radius: 0,
-                    color: Colors.transparent,
-                    strokeWidth: 0,
-                    strokeColor: Colors.transparent,
-                  );
-                }
-                return FlDotCirclePainter(
-                  radius: isHighlight ? 5.5 : 3,
-                  color: AppConstants.successColor,
-                  strokeWidth: isHighlight ? 2 : 0,
-                  strokeColor: Colors.white,
-                );
-              },
-            ),
-          ),
-          // Garis Pengeluaran (merah)
-          LineChartBarData(
-            spots: expenseSpots,
-            isCurved: true,
-            preventCurveOverShooting: true,
-            color: AppConstants.errorColor,
-            barWidth: 2.5,
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                colors: [
-                  AppConstants.errorColor.withOpacity(0.15),
-                  AppConstants.errorColor.withOpacity(0.0),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            dotData: FlDotData(
-              show: true,
-              getDotPainter: (spot, percent, bar, index) {
-                final isHighlight = index == highlightIndex;
-                final show = showDotsAll || isHighlight;
-                if (!show) {
-                  return FlDotCirclePainter(
-                    radius: 0,
-                    color: Colors.transparent,
-                    strokeWidth: 0,
-                    strokeColor: Colors.transparent,
-                  );
-                }
-                return FlDotCirclePainter(
-                  radius: isHighlight ? 5.5 : 3,
-                  color: AppConstants.errorColor,
-                  strokeWidth: isHighlight ? 2 : 0,
-                  strokeColor: Colors.white,
-                );
-              },
-            ),
-          ),
-        ],
-      ),
       ),
     );
 
@@ -989,7 +1028,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
     final cs = Theme.of(context).colorScheme;
     final cardBg = cs.surface;
     final textPrimary = cs.onSurface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Consumer<TransactionProvider>(
       builder: (context, provider, child) {
@@ -1000,7 +1039,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1137,7 +1176,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                                     decoration: BoxDecoration(
                                       color: AppConstants
                                           .chartColors[colorIndex]
-                                          .withOpacity(0.1),
+                                          .withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(

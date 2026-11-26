@@ -66,7 +66,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         _selectedYear = null; // Reset tahun ketika ganti filter
                       });
                     },
-                    selectedColor: AppConstants.primaryOrange.withOpacity(0.2),
+                    selectedColor: AppConstants.primaryOrange.withValues(
+                      alpha: 0.2,
+                    ),
                     checkmarkColor: AppConstants.primaryOrange,
                   ),
                 );

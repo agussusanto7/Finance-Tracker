@@ -19,20 +19,20 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  
+
   bool _isLoading = false;
   bool _obscurePassword = true;
 
   void _login() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
-      
+
       try {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
-        
+
         if (mounted) {
           Navigator.pushReplacement(
             context,
@@ -42,15 +42,22 @@ class _LoginScreenState extends State<LoginScreen> {
       } on FirebaseAuthException catch (e) {
         if (mounted) {
           String message = 'Terjadi kesalahan saat masuk.';
-          if (e.code == 'user-not-found') message = 'Email tidak terdaftar.';
-          else if (e.code == 'wrong-password') message = 'Kata sandi salah.';
-          else if (e.code == 'invalid-credential') message = 'Email atau kata sandi salah.';
-          
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+          if (e.code == 'user-not-found') {
+            message = 'Email tidak terdaftar.';
+          } else if (e.code == 'wrong-password')
+            message = 'Kata sandi salah.';
+          else if (e.code == 'invalid-credential')
+            message = 'Email atau kata sandi salah.';
+
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error: $e')));
         }
       } finally {
         if (mounted) setState(() => _isLoading = false);
@@ -60,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _loginWithGoogle() async {
     setState(() => _isLoading = true);
-    
+
     try {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
@@ -68,21 +75,24 @@ class _LoginScreenState extends State<LoginScreen> {
         return; // Batal login google
       }
 
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
-      
+      final userCredential = await FirebaseAuth.instance.signInWithCredential(
+        credential,
+      );
+
       if (userCredential.user != null) {
         await FirebaseService.instance.saveUserToFirestore(
-          userCredential.user!, 
-          userCredential.user!.displayName
+          userCredential.user!,
+          userCredential.user!.displayName,
         );
       }
-      
+
       if (mounted) {
         Navigator.pushReplacement(
           context,
@@ -91,7 +101,9 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal masuk dengan Google: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal masuk dengan Google: $e')),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -134,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         SizedBox(height: size.height * 0.02),
-                        
+
                         Text(
                           'Selamat Datang',
                           style: textTheme.headlineSmall!.copyWith(
@@ -146,11 +158,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         Text(
                           'Masukkan email dan kata sandi untuk masuk',
                           style: textTheme.bodyMedium?.copyWith(
-                            color: cs.onSurface.withOpacity(0.7),
+                            color: cs.onSurface.withValues(alpha: 0.7),
                           ),
                         ),
                         SizedBox(height: size.height * 0.02),
-                        
+
                         // Email Field
                         TextFormField(
                           controller: _emailController,
@@ -158,13 +170,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(color: cs.onSurface),
                           decoration: InputDecoration(
                             labelText: 'Masukkan email',
-                            labelStyle: TextStyle(color: cs.onSurface.withOpacity(0.5)),
+                            labelStyle: TextStyle(
+                              color: cs.onSurface.withValues(alpha: 0.5),
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: cs.onSurface.withOpacity(0.2)),
+                              borderSide: BorderSide(
+                                color: cs.onSurface.withValues(alpha: 0.2),
+                              ),
                             ),
                           ),
                           validator: (value) {
@@ -178,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         const SizedBox(height: 12),
-                        
+
                         // Password Field
                         TextFormField(
                           controller: _passwordController,
@@ -186,18 +202,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(color: cs.onSurface),
                           decoration: InputDecoration(
                             labelText: 'Masukkan kata sandi',
-                            labelStyle: TextStyle(color: cs.onSurface.withOpacity(0.5)),
+                            labelStyle: TextStyle(
+                              color: cs.onSurface.withValues(alpha: 0.5),
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: cs.onSurface.withOpacity(0.2)),
+                              borderSide: BorderSide(
+                                color: cs.onSurface.withValues(alpha: 0.2),
+                              ),
                             ),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                                color: cs.onSurface.withOpacity(0.5),
+                                _obscurePassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                color: cs.onSurface.withValues(alpha: 0.5),
                               ),
                               onPressed: () {
                                 setState(() {
@@ -217,7 +239,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         const SizedBox(height: 4),
-                        
+
                         // Lupa Kata Sandi
                         Align(
                           alignment: Alignment.centerRight,
@@ -225,7 +247,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (context) => const ResetPasswordScreen()),
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const ResetPasswordScreen(),
+                                ),
                               );
                             },
                             child: Text(
@@ -238,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         SizedBox(height: size.height * 0.015),
-                        
+
                         // Tombol Masuk
                         SizedBox(
                           width: double.infinity,
@@ -255,28 +280,43 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: const Text(
                               'Masuk',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
                         SizedBox(height: size.height * 0.015),
-                        
+
                         // Atau
                         Row(
                           children: [
-                            Expanded(child: Divider(color: cs.onSurface.withOpacity(0.2))),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text(
-                                'Atau',
-                                style: TextStyle(color: cs.onSurface.withOpacity(0.5)),
+                            Expanded(
+                              child: Divider(
+                                color: cs.onSurface.withValues(alpha: 0.2),
                               ),
                             ),
-                            Expanded(child: Divider(color: cs.onSurface.withOpacity(0.2))),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: Text(
+                                'Atau',
+                                style: TextStyle(
+                                  color: cs.onSurface.withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Divider(
+                                color: cs.onSurface.withValues(alpha: 0.2),
+                              ),
+                            ),
                           ],
                         ),
                         SizedBox(height: size.height * 0.015),
-                        
+
                         // Tombol Google
                         SizedBox(
                           width: double.infinity,
@@ -284,7 +324,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _isLoading ? null : _loginWithGoogle,
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 16),
-                              side: BorderSide(color: cs.onSurface.withOpacity(0.2)),
+                              side: BorderSide(
+                                color: cs.onSurface.withValues(alpha: 0.2),
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -292,7 +334,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Image.asset('assets/images/google.png', height: 24),
+                                Image.asset(
+                                  'assets/images/google.png',
+                                  height: 24,
+                                ),
                                 const SizedBox(width: 12),
                                 Text(
                                   'Masuk dengan Google',
@@ -307,12 +352,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         SizedBox(height: size.height * 0.02),
-                        
+
                         // Daftar
                         RichText(
                           text: TextSpan(
                             text: 'Belum punya akun? ',
-                            style: textTheme.bodyLarge?.copyWith(color: cs.onSurface),
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: cs.onSurface,
+                            ),
                             children: [
                               TextSpan(
                                 text: 'Daftar',
@@ -324,7 +371,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ..onTap = () {
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const RegisterScreen(),
+                                      ),
                                     );
                                   },
                               ),
@@ -337,11 +387,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
-            
+
             // Loading Overlay
             if (_isLoading)
               Container(
-                color: Colors.black.withOpacity(0.3),
+                color: Colors.black.withValues(alpha: 0.3),
                 child: Center(
                   child: Container(
                     padding: const EdgeInsets.all(24),

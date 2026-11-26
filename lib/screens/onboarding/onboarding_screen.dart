@@ -18,19 +18,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final List<OnboardingModel> _pages = [
     OnboardingModel(
       title: 'Catat Keuanganmu',
-      description: 'Pantau semua pemasukan dan pengeluaran dengan mudah di satu tempat',
+      description:
+          'Pantau semua pemasukan dan pengeluaran dengan mudah di satu tempat',
       icon: Icons.account_balance_wallet_rounded,
       color: AppConstants.primaryColor,
     ),
     OnboardingModel(
       title: 'Analisis Pengeluaran',
-      description: 'Lihat grafik dan laporan keuangan untuk memahami kebiasaan belanjamu',
+      description:
+          'Lihat grafik dan laporan keuangan untuk memahami kebiasaan belanjamu',
       icon: Icons.pie_chart_rounded,
       color: AppConstants.gradientEnd,
     ),
     OnboardingModel(
       title: 'Atur Budget',
-      description: 'Tetapkan batas pengeluaran bulanan dan capai tujuan keuanganmu',
+      description:
+          'Tetapkan batas pengeluaran bulanan dan capai tujuan keuanganmu',
       icon: Icons.savings_rounded,
       color: AppConstants.successColor,
     ),
@@ -84,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppConstants.primaryColor.withOpacity(0.05),
+              AppConstants.primaryColor.withValues(alpha: 0.05),
               AppConstants.backgroundColor,
             ],
           ),
@@ -96,7 +99,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Align(
                 alignment: Alignment.topRight,
                 child: TextButton(
-                  onPressed: _currentPage < _pages.length - 1 ? _completeOnboarding : null,
+                  onPressed: _currentPage < _pages.length - 1
+                      ? _completeOnboarding
+                      : null,
                   child: Text(
                     _currentPage < _pages.length - 1 ? 'Lewati' : '',
                     style: TextStyle(
@@ -145,8 +150,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  page.color.withOpacity(0.2),
-                  page.color.withOpacity(0.1),
+                  page.color.withValues(alpha: 0.2),
+                  page.color.withValues(alpha: 0.1),
                 ],
               ),
               shape: BoxShape.circle,
@@ -160,7 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: page.color.withOpacity(0.3),
+                      color: page.color.withValues(alpha: 0.3),
                       blurRadius: 30,
                       offset: const Offset(0, 10),
                     ),

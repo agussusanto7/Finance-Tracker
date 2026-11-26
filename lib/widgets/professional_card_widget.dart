@@ -11,7 +11,7 @@ class ProfessionalCard extends StatelessWidget {
   final BorderRadius? borderRadius;
 
   const ProfessionalCard({
-    Key? key,
+    super.key,
     required this.child,
     this.padding,
     this.margin,
@@ -19,7 +19,7 @@ class ProfessionalCard extends StatelessWidget {
     this.backgroundColor,
     this.boxShadow,
     this.borderRadius,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -28,15 +28,17 @@ class ProfessionalCard extends StatelessWidget {
     return Container(
       margin: margin ?? const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: backgroundColor ??
+        color:
+            backgroundColor ??
             (isDark ? const Color(0xFF1E1E1E) : AppConstants.cardBackground),
         borderRadius: borderRadius ?? BorderRadius.circular(16),
-        boxShadow: boxShadow ??
+        boxShadow:
+            boxShadow ??
             [
               BoxShadow(
                 color: isDark
-                    ? Colors.black.withOpacity(0.3)
-                    : Colors.black.withOpacity(0.05),
+                    ? Colors.black.withValues(alpha: 0.3)
+                    : Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -68,7 +70,7 @@ class ProfessionalBalanceCard extends StatelessWidget {
   final Gradient? gradient;
 
   const ProfessionalBalanceCard({
-    Key? key,
+    super.key,
     required this.title,
     required this.amount,
     required this.icon,
@@ -77,7 +79,7 @@ class ProfessionalBalanceCard extends StatelessWidget {
     required this.onToggleVisibility,
     this.backgroundColor,
     this.gradient,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +87,12 @@ class ProfessionalBalanceCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: gradient ??
+        gradient:
+            gradient ??
             LinearGradient(
               colors: [
                 AppConstants.primaryColor,
-                AppConstants.primaryColor.withOpacity(0.8),
+                AppConstants.primaryColor.withValues(alpha: 0.8),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -97,7 +100,7 @@ class ProfessionalBalanceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppConstants.primaryColor.withOpacity(0.3),
+            color: AppConstants.primaryColor.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -112,7 +115,7 @@ class ProfessionalBalanceCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: Colors.white, size: 24),
@@ -129,10 +132,7 @@ class ProfessionalBalanceCard extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
           ),
           const SizedBox(height: 8),
           FittedBox(
@@ -161,14 +161,14 @@ class ProfessionalStatCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   const ProfessionalStatCard({
-    Key? key,
+    super.key,
     required this.title,
     required this.value,
     required this.icon,
     required this.color,
     this.subtitle,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +185,7 @@ class ProfessionalStatCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: color, size: 20),
@@ -241,7 +241,7 @@ class ProfessionalTransactionItem extends StatelessWidget {
   final VoidCallback? onTap;
 
   const ProfessionalTransactionItem({
-    Key? key,
+    super.key,
     required this.title,
     required this.subtitle,
     required this.amount,
@@ -249,7 +249,7 @@ class ProfessionalTransactionItem extends StatelessWidget {
     required this.iconColor,
     required this.isExpense,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +262,7 @@ class ProfessionalTransactionItem extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor, size: 24),

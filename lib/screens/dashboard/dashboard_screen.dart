@@ -28,22 +28,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Latar belakang sedikit diperhalus agar kontras dengan kartu lebih baik
     final bgColor = cs.surface == const Color(0xFF1E1E2E)
         ? const Color(0xFF121218)
-        : const Color(0xFFF8F9FA); 
+        : const Color(0xFFF8F9FA);
 
     return Scaffold(
       backgroundColor: bgColor,
       body: RefreshIndicator(
         onRefresh: () async {
-          await Provider.of<TransactionProvider>(context, listen: false).loadTransactions();
+          await Provider.of<TransactionProvider>(
+            context,
+            listen: false,
+          ).loadTransactions();
         },
         color: AppConstants.primaryColor,
         child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()), // Agar refresh indicator jalan
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ), // Agar refresh indicator jalan
           slivers: [
             _buildAppBar(context),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20), // Padding dioptimalkan
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
+                ), // Padding dioptimalkan
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -71,29 +79,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final cs = Theme.of(context).colorScheme;
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 360;
-    
+
     return Consumer<UserProvider>(
       builder: (context, userProvider, child) {
         final user = userProvider.user;
         final userName = user?.name ?? 'Pengguna';
         final firstName = userName.split(' ').first;
-        
+
         final hasPhoto = user?.photoPath != null && user!.photoPath!.isNotEmpty;
-        final isNetworkPhoto = hasPhoto && user!.photoPath!.startsWith('http');
-        final photoFile = hasPhoto && !isNetworkPhoto ? File(user!.photoPath!) : null;
-        final photoExists = isNetworkPhoto || (photoFile?.existsSync() ?? false);
+        final isNetworkPhoto = hasPhoto && user.photoPath!.startsWith('http');
+        final photoFile = hasPhoto && !isNetworkPhoto
+            ? File(user.photoPath!)
+            : null;
+        final photoExists =
+            isNetworkPhoto || (photoFile?.existsSync() ?? false);
 
         ImageProvider? getProfileImage() {
-          if (isNetworkPhoto) return NetworkImage(user!.photoPath!);
+          if (isNetworkPhoto) return NetworkImage(user.photoPath!);
           if (photoExists && photoFile != null) return FileImage(photoFile);
           return null;
         }
-        
+
         return SliverAppBar(
-          toolbarHeight: 75, 
+          toolbarHeight: 75,
           floating: true,
           pinned: true,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor.withOpacity(0.95), // Efek semi transparan
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor.withValues(
+            alpha: 0.95,
+          ), // Efek semi transparan
           elevation: 0,
           centerTitle: false,
           titleSpacing: 24,
@@ -104,7 +117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Text(
                 'Hai, $firstName! 👋',
                 style: TextStyle(
-                  color: cs.onSurface.withOpacity(0.6),
+                  color: cs.onSurface.withValues(alpha: 0.6),
                   fontSize: isSmallScreen ? 13 : 15,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.2,
@@ -136,23 +149,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
                 },
                 child: Hero(
-                  tag: 'profile_avatar', // Transisi modern jika berpindah halaman
+                  tag:
+                      'profile_avatar', // Transisi modern jika berpindah halaman
                   child: Container(
                     padding: const EdgeInsets.all(2), // Border ring
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppConstants.primaryColor.withOpacity(0.3),
+                        color: AppConstants.primaryColor.withValues(alpha: 0.3),
                         width: 2,
                       ),
                     ),
                     child: CircleAvatar(
                       radius: 20,
-                      backgroundColor: AppConstants.primaryColor.withOpacity(0.15),
+                      backgroundColor: AppConstants.primaryColor.withValues(
+                        alpha: 0.15,
+                      ),
                       backgroundImage: getProfileImage(),
                       child: !photoExists
                           ? Text(
-                              firstName.isNotEmpty ? firstName[0].toUpperCase() : 'P',
+                              firstName.isNotEmpty
+                                  ? firstName[0].toUpperCase()
+                                  : 'P',
                               style: TextStyle(
                                 color: AppConstants.primaryColor,
                                 fontWeight: FontWeight.bold,
@@ -184,15 +202,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                AppConstants.primaryColor,
-                AppConstants.gradientEnd,
-              ],
+              colors: [AppConstants.primaryColor, AppConstants.gradientEnd],
             ),
             borderRadius: BorderRadius.circular(28), // Lebih membulat
             boxShadow: [
               BoxShadow(
-                color: AppConstants.primaryColor.withOpacity(0.35),
+                color: AppConstants.primaryColor.withValues(alpha: 0.35),
                 blurRadius: 24,
                 spreadRadius: 2,
                 offset: const Offset(0, 12), // Shadow lebih "melayang"
@@ -212,7 +227,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Text(
                           'Total Saldo',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.85),
+                            color: Colors.white.withValues(alpha: 0.85),
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -225,10 +240,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             balanceHidden
                                 ? 'Rp ••••••••'
                                 : CurrencyFormatter.formatCurrency(
-                                    transactionProvider.totalBalance),
+                                    transactionProvider.totalBalance,
+                                  ),
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: MediaQuery.of(context).size.width < 360 ? 28 : 36,
+                              fontSize: MediaQuery.of(context).size.width < 360
+                                  ? 28
+                                  : 36,
                               fontWeight: FontWeight.w800, // Lebih tebal
                               letterSpacing: -0.5,
                             ),
@@ -248,15 +266,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.3),
+                            color: Colors.white.withValues(alpha: 0.3),
                             width: 1,
                           ), // Sentuhan Glassmorphism
                         ),
                         child: Icon(
-                          balanceHidden ? Icons.visibility_off : Icons.visibility,
+                          balanceHidden
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                           color: Colors.white,
                           size: 22,
                         ),
@@ -269,10 +289,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
+                  color: Colors.white.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     width: 1,
                   ), // Sentuhan Glassmorphism bagian dalam
                 ),
@@ -283,23 +303,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       icon: Icons.arrow_downward_rounded,
                       label: 'Pemasukan',
                       color: AppConstants.successColor,
-                      onGetAmount: () =>
-                          transactionProvider.getTotalIncomeByMonth(DateTime.now()),
+                      onGetAmount: () => transactionProvider
+                          .getTotalIncomeByMonth(DateTime.now()),
                       balanceHidden: balanceHidden,
                     ),
                     const SizedBox(width: 12),
                     Container(
                       width: 1,
                       height: 40,
-                      color: Colors.white.withOpacity(0.25),
+                      color: Colors.white.withValues(alpha: 0.25),
                     ),
                     const SizedBox(width: 12),
                     _buildBalanceItem(
                       icon: Icons.arrow_upward_rounded,
                       label: 'Pengeluaran',
                       color: AppConstants.errorColor,
-                      onGetAmount: () =>
-                          transactionProvider.getTotalExpenseByMonth(DateTime.now()),
+                      onGetAmount: () => transactionProvider
+                          .getTotalExpenseByMonth(DateTime.now()),
                       balanceHidden: balanceHidden,
                     ),
                   ],
@@ -334,7 +354,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: color.withOpacity(0.4),
+                      color: color.withValues(alpha: 0.4),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -355,7 +375,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Text(
                           label,
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
@@ -367,10 +387,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        balanceHidden ? '• • •' : CurrencyFormatter.formatCompact(amount),
+                        balanceHidden
+                            ? '• • •'
+                            : CurrencyFormatter.formatCompact(amount),
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: MediaQuery.of(context).size.width < 360 ? 15 : 18,
+                          fontSize: MediaQuery.of(context).size.width < 360
+                              ? 15
+                              : 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -397,7 +421,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04), // Shadow sangat halus
+            color: Colors.black.withValues(alpha: 0.04), // Shadow sangat halus
             blurRadius: 20,
             spreadRadius: 2,
             offset: const Offset(0, 8),
@@ -467,7 +491,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const BudgetScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const BudgetScreen(),
+                      ),
                     );
                   },
                 ),
@@ -481,7 +507,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const EducationScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const EducationScreen(),
+                      ),
                     );
                   },
                 ),
@@ -506,8 +534,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
-        highlightColor: color.withOpacity(0.1),
-        splashColor: color.withOpacity(0.2),
+        highlightColor: color.withValues(alpha: 0.1),
+        splashColor: color.withValues(alpha: 0.2),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8.0),
           child: Column(
@@ -516,10 +544,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 width: MediaQuery.of(context).size.width < 360 ? 56 : 64,
                 height: MediaQuery.of(context).size.width < 360 ? 56 : 64,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12), // Background warna lebih soft
-                  borderRadius: BorderRadius.circular(20), // Ikon membulat kekinian
+                  color: color.withValues(
+                    alpha: 0.12,
+                  ), // Background warna lebih soft
+                  borderRadius: BorderRadius.circular(
+                    20,
+                  ), // Ikon membulat kekinian
                 ),
-                child: Icon(icon, color: color, size: MediaQuery.of(context).size.width < 360 ? 28 : 32),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: MediaQuery.of(context).size.width < 360 ? 28 : 32,
+                ),
               ),
               const SizedBox(height: 12),
               Padding(
@@ -531,7 +567,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Text(
                       label,
                       style: TextStyle(
-                        fontSize: MediaQuery.of(context).size.width < 360 ? 9 : 11,
+                        fontSize: MediaQuery.of(context).size.width < 360
+                            ? 9
+                            : 11,
                         fontWeight: FontWeight.w600,
                         color: textPrimary,
                       ),
@@ -550,7 +588,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final cs = Theme.of(context).colorScheme;
     final cardBg = cs.surface;
     final textPrimary = cs.onSurface;
-    final divider = cs.onSurface.withOpacity(0.08);
+    final divider = cs.onSurface.withValues(alpha: 0.08);
 
     return Consumer<TransactionProvider>(
       builder: (context, provider, child) {
@@ -561,7 +599,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 20,
                 spreadRadius: 2,
                 offset: const Offset(0, 8),
@@ -577,7 +615,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     'Ringkasan Bulan Ini',
                     style: TextStyle(
-                      fontSize: MediaQuery.of(context).size.width < 360 ? 16 : 18,
+                      fontSize: MediaQuery.of(context).size.width < 360
+                          ? 16
+                          : 18,
                       fontWeight: FontWeight.w800,
                       color: textPrimary,
                     ),
@@ -629,7 +669,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             showTitle: false,
                                           ),
                                       ],
-                                sectionsSpace: 2, // Tambah ruang antar bagian chart
+                                sectionsSpace:
+                                    2, // Tambah ruang antar bagian chart
                                 centerSpaceRadius: 28,
                               ),
                             ),
@@ -645,7 +686,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   context: context,
                                   color: AppConstants.successColor,
                                   label: 'Pemasukan',
-                                  value: CurrencyFormatter.formatCompact(income),
+                                  value: CurrencyFormatter.formatCompact(
+                                    income,
+                                  ),
                                   percentage: total > 0
                                       ? '${((income / total) * 100).round()}%'
                                       : '0%',
@@ -655,7 +698,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   context: context,
                                   color: AppConstants.errorColor,
                                   label: 'Pengeluaran',
-                                  value: CurrencyFormatter.formatCompact(expense),
+                                  value: CurrencyFormatter.formatCompact(
+                                    expense,
+                                  ),
                                   percentage: total > 0
                                       ? '${((expense / total) * 100).round()}%'
                                       : '0%',
@@ -677,10 +722,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       );
                     }
-                    return Center(child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      color: AppConstants.primaryColor,
-                    ));
+                    return Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: AppConstants.primaryColor,
+                      ),
+                    );
                   },
                 ),
               ),
@@ -700,7 +747,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }) {
     final cs = Theme.of(context).colorScheme;
     final textPrimary = cs.onSurface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Row(
       children: [
@@ -767,7 +814,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final cs = Theme.of(context).colorScheme;
     final cardBg = cs.surface;
     final textPrimary = cs.onSurface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     return Consumer<TransactionProvider>(
       builder: (context, provider, child) {
@@ -778,7 +825,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 20,
                 spreadRadius: 2,
                 offset: const Offset(0, 8),
@@ -798,7 +845,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Text(
                         'Transaksi Terbaru',
                         style: TextStyle(
-                          fontSize: MediaQuery.of(context).size.width < 360 ? 16 : 18,
+                          fontSize: MediaQuery.of(context).size.width < 360
+                              ? 16
+                              : 18,
                           fontWeight: FontWeight.w800,
                           color: textPrimary,
                         ),
@@ -810,15 +859,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const MainScreen(initialIndex: 1),
+                          builder: (context) =>
+                              const MainScreen(initialIndex: 1),
                         ),
                         (route) => false,
                       );
                     },
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      backgroundColor: AppConstants.primaryColor.withOpacity(0.05), // Sedikit latar belakang pada tombol
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      backgroundColor: AppConstants.primaryColor.withValues(
+                        alpha: 0.05,
+                      ), // Sedikit latar belakang pada tombol
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
@@ -841,7 +898,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
-                        child: CircularProgressIndicator(color: AppConstants.primaryColor),
+                        child: CircularProgressIndicator(
+                          color: AppConstants.primaryColor,
+                        ),
                       ),
                     );
                   }
@@ -856,13 +915,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: textSecondary.withOpacity(0.1),
+                              color: textSecondary.withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               Icons.receipt_long_outlined,
                               size: 40,
-                              color: textSecondary.withOpacity(0.7),
+                              color: textSecondary.withValues(alpha: 0.7),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -899,7 +958,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     separatorBuilder: (context, index) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4.0),
                       child: Divider(
-                        color: cs.onSurface.withOpacity(0.06),
+                        color: cs.onSurface.withValues(alpha: 0.06),
                         height: 1,
                       ),
                     ),
@@ -917,10 +976,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildTransactionItem(BuildContext context, TransactionModel transaction) {
+  Widget _buildTransactionItem(
+    BuildContext context,
+    TransactionModel transaction,
+  ) {
     final cs = Theme.of(context).colorScheme;
     final textPrimary = cs.onSurface;
-    final textSecondary = cs.onSurface.withOpacity(0.55);
+    final textSecondary = cs.onSurface.withValues(alpha: 0.55);
 
     final isExpense = transaction.type == TransactionType.expense;
     final amount = transaction.amount;
@@ -935,10 +997,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: (isExpense
-                      ? AppConstants.errorColor
-                      : AppConstants.successColor)
-                  .withOpacity(0.12), // Background warna lebih solid tipis
+              color:
+                  (isExpense
+                          ? AppConstants.errorColor
+                          : AppConstants.successColor)
+                      .withValues(
+                        alpha: 0.12,
+                      ), // Background warna lebih solid tipis
               borderRadius: BorderRadius.circular(16), // Rounded modern
             ),
             child: Icon(
@@ -1006,7 +1071,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(24), // Melengkung lebih bagus
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4DB0E6).withOpacity(0.3), // Cahaya kebiruan (Glow Effect)
+            color: const Color(
+              0xFF4DB0E6,
+            ).withValues(alpha: 0.3), // Cahaya kebiruan (Glow Effect)
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -1037,7 +1104,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Row(
               children: [
                 // Ilustrasi puzzle dan orang
-                Hero( // Sedikit efek hero untuk aset gambar jika ada di screen selanjutnya
+                Hero(
+                  // Sedikit efek hero untuk aset gambar jika ada di screen selanjutnya
                   tag: 'consultation_image',
                   child: Image.asset(
                     'assets/images/konsultasi.png',
@@ -1058,7 +1126,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white, // Diubah menjadi putih agar lebih menyatu dengan gradient
+                          color: Colors
+                              .white, // Diubah menjadi putih agar lebih menyatu dengan gradient
                           letterSpacing: 0.2,
                         ),
                       ),
@@ -1067,20 +1136,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         'Bingung dengan keuangan kamu sekarang? Konsultasi aja!',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withOpacity(0.9), // Sedikit transparan untuk hierarki visual
+                          color: Colors.white.withValues(
+                            alpha: 0.9,
+                          ), // Sedikit transparan untuk hierarki visual
                           height: 1.4,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 14),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1E1E2E), // Tombol gelap modern
-                          borderRadius: BorderRadius.circular(14), // Rounded button
+                          borderRadius: BorderRadius.circular(
+                            14,
+                          ), // Rounded button
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.15),
+                              color: Colors.black.withValues(alpha: 0.15),
                               blurRadius: 8,
                               offset: const Offset(0, 4),
                             ),
@@ -1089,7 +1165,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: const Text(
                           'Konsultasi',
                           style: TextStyle(
-                            color: Color(0xFF4DB0E6), // Teks tombol tetap warna tema
+                            color: Color(
+                              0xFF4DB0E6,
+                            ), // Teks tombol tetap warna tema
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -1105,4 +1183,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-} 
+}
