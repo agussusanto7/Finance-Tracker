@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   createBotController,
+  createGeminiModel,
   buildAiFinancialContext,
   computeTotals,
   escapeCsvField,
@@ -10,11 +11,13 @@ const {
   fetchUserTransactions,
   filterTransactions,
   formatFinancialReport,
+  formatMonthlySummaryFooter,
   formatRupiah,
   formatWibTimestamp,
   normalizeAmount,
   normalizeCategory,
   parseDateStringWib,
+  parseTransactionsFallback,
   resolveTransactionTimestamp,
   splitTelegramMessage,
 } = require('../lib/bot_core');
@@ -747,4 +750,233 @@ test('Multi-transaction message with explicit date & image document receipt work
   assert.match(summaryText, /Semua Waktu/);
   assert.match(summaryText, /Total Pemasukan: Rp1\.000\.000/);
   assert.match(summaryText, /Total Pengeluaran: Rp62\.000/);
+});
+
+
+test('Confirmation message includes accurate Bulan Ini summary (excluding previous month)', async () => {
+  const existingTxs = new Map([
+    [
+      'pemasukan_oct',
+      {
+        id: 'pemasukan_oct',
+        amount: 5000000,
+        type: 'pemasukan',
+        category: 'Gaji',
+        date: '2026-10-25 09:00:00',
+        note: 'Gaji Oktober',
+        created_at: '2026-10-25 09:00:00',
+      },
+    ],
+    [
+      'pemasukan_nov_1',
+      {
+        id: 'pemasukan_nov_1',
+        amount: 2000000,
+        type: 'pemasukan',
+        category: 'Gaji',
+        date: '2026-11-01 09:00:00',
+        note: 'Pemasukan Nov',
+        created_at: '2026-11-01 09:00:00',
+      },
+    ],
+    [
+      'pengeluaran_nov_1',
+      {
+        id: 'pengeluaran_nov_1',
+        amount: 9000,
+        type: 'pengeluaran',
+        category: 'Belanja',
+        date: '2026-11-26 20:59:00',
+        note: 'Toko Sembako',
+        created_at: '2026-11-26 20:59:00',
+      },
+    ],
+  ]);
+
+  const db = createMockFirestore({
+    users: { user_1: { _profile: { name: 'Agus' }, _txs: existingTxs } },
+    telegram_sessions: { '999': { uid: 'user_1', recent_chat: [] } },
+  });
+  const bot = createMockBot();
+  const capturedPrompts = [];
+  const fetchImpl = async () => ({
+    ok: true,
+    headers: { get: () => 'image/jpeg' },
+    async arrayBuffer() {
+      return new Uint8Array([1, 2, 3]).buffer;
+    },
+  });
+
+  const model = {
+    async generateContent(input) {
+      capturedPrompts.push(Array.isArray(input) ? input[0] : input);
+      return {
+        response: {
+          candidates: [{ finishReason: 'STOP' }],
+          text: () =>
+            JSON.stringify({
+              action: 'record',
+              is_receipt: true,
+              transactions: [
+                {
+                  amount: 90320,
+                  type: 'pengeluaran',
+                  category: 'Makanan',
+                  date: null,
+                  note: 'Pesanan Richeese Factory (Pink Lava, Fire Chicken, Fire Wings)',
+                },
+              ],
+            }),
+        },
+      };
+    },
+  };
+
+  const controller = createBotController({
+    db,
+    bot,
+    model,
+    fetchImpl,
+    sleepFn: async () => {},
+    nowFn: () => new Date('2026-11-26T15:31:00.000Z'), // 22:31 WIB
+    logger: { log() {}, error() {} },
+  });
+
+  await controller.handleUpdate({
+    update_id: 40,
+    message: {
+      message_id: 501,
+      chat: { id: 999 },
+      media_group_id: 'album_1',
+      photo: [{ file_id: 'richeese_photo' }],
+    },
+  });
+
+  const lastMsg = bot.sentMessages[bot.sentMessages.length - 1];
+  assert.equal(lastMsg.options.reply_to_message_id, 501);
+  assert.match(lastMsg.text, /Transaksi Berhasil Dicatat/);
+  assert.match(lastMsg.text, /Rp90\.320/);
+  assert.match(lastMsg.text, /Bulan Ini \(November 2026\)/);
+  assert.match(lastMsg.text, /Pengeluaran: Rp99\.320/); // 9.000 + 90.320
+  assert.match(lastMsg.text, /Pemasukan: Rp2\.000\.000/); // Okt tidak ikut
+  assert.match(lastMsg.text, /Selisih: Rp1\.900\.680/);
+
+  // Prompt foto harus ringkas (tanpa menyisipkan daftar sampel riwayat)
+  assert.doesNotMatch(capturedPrompts[0], /SAMPEL RIWAYAT TRANSAKSI/);
+});
+
+test('createGeminiModel switches fallback models on 429/404 and controller falls back to text parser when AI fails', async () => {
+  const attemptedModels = [];
+  const fakeGenAI = {
+    getGenerativeModel({ model }) {
+      return {
+        async generateContent() {
+          attemptedModels.push(model);
+          if (model === 'gemini-3.1-flash-lite') {
+            const err = new Error('429 Too Many Requests: quota exceeded');
+            err.status = 429;
+            throw err;
+          }
+          if (model === 'gemini-2.5-flash') {
+            const err = new Error('503 Service Unavailable');
+            err.status = 503;
+            throw err;
+          }
+          return {
+            response: {
+              candidates: [{ finishReason: 'STOP' }],
+              text: () =>
+                JSON.stringify({
+                  action: 'record',
+                  transactions: [{ amount: 22000, type: 'pengeluaran', category: 'Makanan', note: 'Kopi Kenangan' }],
+                }),
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const fallbackModel = createGeminiModel({
+    HarmCategory: {
+      HARM_CATEGORY_HARASSMENT: 'H1',
+      HARM_CATEGORY_HATE_SPEECH: 'H2',
+      HARM_CATEGORY_SEXUALLY_EXPLICIT: 'H3',
+      HARM_CATEGORY_DANGEROUS_CONTENT: 'H4',
+    },
+    HarmBlockThreshold: { BLOCK_ONLY_HIGH: 'B1' },
+    apiKey: 'dummy',
+    genAIInstance: fakeGenAI,
+  });
+
+  const res = await fallbackModel.generateContent('kopi kenangan 22rb', {
+    sleepFn: async () => {},
+    logger: { log() {}, error() {} },
+  });
+  assert.deepEqual(attemptedModels, ['gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+  assert.match(res.response.text(), /22000/);
+
+  // Uji total AI outage -> teks transaksi tetap tercatat lewat fallback deterministik!
+  const db = createMockFirestore({
+    users: { user_1: { _profile: { name: 'Agus' }, _txs: new Map() } },
+    telegram_sessions: { '999': { uid: 'user_1', recent_chat: [] } },
+  });
+  const bot = createMockBot();
+  const brokenModel = {
+    async generateContent() {
+      const err = new Error('503 Service Unavailable');
+      err.status = 503;
+      throw err;
+    },
+  };
+
+  const controller = createBotController({
+    db,
+    bot,
+    model: brokenModel,
+    sleepFn: async () => {},
+    nowFn: () => new Date('2026-11-26T10:00:00.000Z'),
+    logger: { log() {}, error() {} },
+  });
+
+  // Pertanyaan saat AI mati TIDAK boleh false-save transaksi
+  await controller.handleUpdate({
+    update_id: 50,
+    message: { message_id: 1, chat: { id: 999 }, text: 'kenapa pengeluaran bulan ini 2jt?' },
+  });
+  assert.equal(db._store.users.get('user_1')._txs.size, 0);
+
+  // Input teks transaksi saat AI mati HARUS tetap berhasil tercatat!
+  await controller.handleUpdate({
+    update_id: 51,
+    message: { message_id: 2, chat: { id: 999 }, text: 'makan bakso 25000 dan parkir 2rb' },
+  });
+
+  const savedTxs = [...db._store.users.get('user_1')._txs.values()];
+  assert.equal(savedTxs.length, 2);
+  assert.ok(savedTxs.some((t) => t.amount === 25000 && t.type === 'pengeluaran' && t.category === 'Makanan'));
+  assert.ok(savedTxs.some((t) => t.amount === 2000 && t.type === 'pengeluaran' && t.category === 'Transportasi'));
+
+  const replyText = bot.sentMessages[bot.sentMessages.length - 1].text;
+  assert.match(replyText, /2 Transaksi Berhasil Dicatat/);
+  assert.match(replyText, /Pengeluaran: Rp27\.000/);
+});
+
+test('parseTransactionsFallback supports bare amounts after words ending in n/o and rejects questions/dates', () => {
+  const now = new Date('2026-11-26T10:00:00.000Z');
+
+  assert.deepEqual(
+    parseTransactionsFallback('jajan soto 15000', now).map((t) => ({ amount: t.amount, type: t.type, category: t.category })),
+    [{ amount: 15000, type: 'pengeluaran', category: 'Makanan' }]
+  );
+
+  assert.deepEqual(
+    parseTransactionsFallback('gaji masuk 5jt', now).map((t) => ({ amount: t.amount, type: t.type, category: t.category })),
+    [{ amount: 5000000, type: 'pemasukan', category: 'Gaji' }]
+  );
+
+  assert.deepEqual(parseTransactionsFallback('berapa total pengeluaran saya bulan ini?', now), []);
+  assert.deepEqual(parseTransactionsFallback('beli 2 gelas pada 26 Nov 2026', now), []);
+  assert.equal(normalizeAmount('1.5jt'), 1500000);
+  assert.equal(normalizeAmount('25rb'), 25000);
 });

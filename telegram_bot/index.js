@@ -42,6 +42,7 @@ const model = createGeminiModel({
   HarmCategory,
   HarmBlockThreshold,
   apiKey: geminiKey,
+  env: process.env,
 });
 
 const bot = new TelegramBot(token, { polling: true });

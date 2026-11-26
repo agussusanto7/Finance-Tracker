@@ -2,6 +2,17 @@ const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const MAX_TELEGRAM_MESSAGE_LENGTH = 3800;
 const MAX_RECENT_CHAT_TURNS = 6;
 
+const GEMINI_MODEL_CANDIDATES = [
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
+
+const DEFAULT_AI_TOTAL_BUDGET_MS = 38000;
+const DEFAULT_AI_ATTEMPT_TIMEOUT_MS = 18000;
+const DEFAULT_FETCH_TIMEOUT_MS = 12000;
+
 const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const MONTHS_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const MONTHS_FULL_ID = [
@@ -22,34 +33,176 @@ const CATEGORY_ALIASES = {
   kuliner: 'Makanan',
   minuman: 'Makanan',
   kopi: 'Makanan',
+  jajan: 'Makanan',
+  sarapan: 'Makanan',
+  gofood: 'Makanan',
+  shopeefood: 'Makanan',
+  grabfood: 'Makanan',
   transport: 'Transportasi',
   transportasi: 'Transportasi',
   bensin: 'Transportasi',
   ojol: 'Transportasi',
+  gojek: 'Transportasi',
+  grab: 'Transportasi',
+  maxim: 'Transportasi',
   parkir: 'Transportasi',
   belanja: 'Belanja',
   shopping: 'Belanja',
+  shopee: 'Belanja',
+  tokopedia: 'Belanja',
+  indomaret: 'Belanja',
+  alfamart: 'Belanja',
+  sembako: 'Belanja',
   hiburan: 'Hiburan',
+  nonton: 'Hiburan',
+  bioskop: 'Hiburan',
+  netflix: 'Hiburan',
+  spotify: 'Hiburan',
+  game: 'Hiburan',
   kesehatan: 'Kesehatan',
   obat: 'Kesehatan',
+  apotek: 'Kesehatan',
+  dokter: 'Kesehatan',
   tagihan: 'Tagihan',
   listrik: 'Tagihan',
+  token: 'Tagihan',
+  pln: 'Tagihan',
+  pdam: 'Tagihan',
   internet: 'Tagihan',
   wifi: 'Tagihan',
+  pulsa: 'Tagihan',
+  kuota: 'Tagihan',
+  bpjs: 'Tagihan',
   pendidikan: 'Pendidikan',
+  buku: 'Pendidikan',
+  kuliah: 'Pendidikan',
+  kursus: 'Pendidikan',
   olahraga: 'Olahraga',
   gym: 'Olahraga',
+  fitness: 'Olahraga',
+  futsal: 'Olahraga',
   liburan: 'Liburan',
   travel: 'Liburan',
+  hotel: 'Liburan',
+  tiket: 'Liburan',
   rumah: 'Rumah',
   kost: 'Rumah',
+  kontrakan: 'Rumah',
+  sewa: 'Rumah',
   gaji: 'Gaji',
+  gajian: 'Gaji',
+  salary: 'Gaji',
   bonus: 'Bonus',
+  thr: 'Bonus',
+  komisi: 'Bonus',
   investasi: 'Investasi',
+  saham: 'Investasi',
+  reksadana: 'Investasi',
+  emas: 'Investasi',
   hadiah: 'Hadiah',
+  kado: 'Hadiah',
+  angpao: 'Hadiah',
   lainnya: 'Lainnya',
   transfer: 'Lainnya',
 };
+
+const FALLBACK_CATEGORY_KEYWORDS = [
+  { category: 'Gaji', type: 'pemasukan', pattern: /\b(gaji|gajian|salary|upah)\b/i },
+  { category: 'Bonus', type: 'pemasukan', pattern: /\b(bonus|thr|komisi|insentif|cashback)\b/i },
+  { category: 'Investasi', pattern: /\b(investasi|saham|reksadana|obligasi|crypto|emas|dividen)\b/i },
+  { category: 'Hadiah', pattern: /\b(hadiah|kado|angpao|gift|giveaway)\b/i },
+  {
+    category: 'Makanan',
+    pattern: /\b(makan|makanan|minum|minuman|kopi|coffee|teh|boba|jajan|sarapan|nasi|ayam|soto|sate|bakso|mie|ramen|geprek|richeese|kfc|mcd|hokben|gofood|shopeefood|grabfood|snack|roti|eskrim|es|kuliner|warung|warteg|kafe|cafe)\b/i,
+  },
+  {
+    category: 'Transportasi',
+    pattern: /\b(bensin|pertalite|pertamax|solar|shell|gojek|grab|maxim|ojol|ojek|parkir|tol|kereta|krl|mrt|lrt|bus|transjakarta|angkot|taksi|taxi|servis|oli|tambal ban)\b/i,
+  },
+  {
+    category: 'Tagihan',
+    pattern: /\b(listrik|token|pln|pdam|wifi|indihome|biznet|myrepublic|internet|pulsa|kuota|paket data|bpjs|tagihan|iuran|cicilan)\b/i,
+  },
+  {
+    category: 'Kesehatan',
+    pattern: /\b(obat|apotek|kimia farma|k24|dokter|klinik|puskesmas|rumah sakit|rs|vitamin|suplemen|halodoc|periksa|gigi)\b/i,
+  },
+  {
+    category: 'Olahraga',
+    pattern: /\b(gym|fitness|futsal|badminton|bulutangkis|renang|lari|padel|tennis|olahraga)\b/i,
+  },
+  {
+    category: 'Hiburan',
+    pattern: /\b(bioskop|xxi|cgv|cinepolis|netflix|spotify|youtube|game|steam|playstation|ps5|topup diamond|konser|hiburan|nonton|billiard)\b/i,
+  },
+  {
+    category: 'Pendidikan',
+    pattern: /\b(buku|alat tulis|kuliah|ukt|spp|kursus|bootcamp|les|seminar|udemy|pendidikan)\b/i,
+  },
+  {
+    category: 'Liburan',
+    pattern: /\b(hotel|penginapan|villa|tiket pesawat|traveloka|tiket\.com|wisata|liburan|tour)\b/i,
+  },
+  {
+    category: 'Rumah',
+    pattern: /\b(kost|kosan|kontrakan|sabun|detergen|galon|aqua|gas|elpiji|perabot|laundry)\b/i,
+  },
+  {
+    category: 'Belanja',
+    pattern: /\b(belanja|shopping|shopee|tokopedia|lazada|blibli|indomaret|alfamart|alfamidi|superindo|hypermart|sembako|baju|kaos|celana|sepatu|tas|parfum|skincare|charger|kabel|mouse|keyboard|elektronik)\b/i,
+  },
+];
+
+function defaultSleep(ms) {
+  if (!ms || ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function withTimeout(promise, ms, label = 'Operasi timeout') {
+  if (!ms || ms <= 0) return Promise.resolve(promise);
+  let timerId = null;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => {
+      if (timerId) clearTimeout(timerId);
+    }),
+    new Promise((_, reject) => {
+      timerId = setTimeout(() => {
+        const err = new Error(`${label} (${ms}ms)`);
+        err.code = 'ETIMEDOUT';
+        reject(err);
+      }, ms);
+    }),
+  ]);
+}
+
+function isFatalGeminiAuthError(err) {
+  const msg = String(err?.message || err || '');
+  return /API_KEY_INVALID|API key not valid|API key expired|PERMISSION_DENIED.*API[_ ]?key/i.test(msg);
+}
+
+function isModelUnavailableError(err) {
+  const status = Number(err?.status || err?.response?.status || 0);
+  const msg = String(err?.message || err || '');
+  return (
+    status === 404 ||
+    /models\/.*not found|is not found for API version|not supported for generateContent/i.test(msg)
+  );
+}
+
+function isRateLimitOrServerError(err) {
+  const status = Number(err?.status || err?.response?.status || 0);
+  const msg = String(err?.message || err || '');
+  return (
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    /429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|INTERNAL|overloaded|quota|rate[- ]?limit|too many requests|ETIMEDOUT|ECONNRESET|ENOTFOUND|EAI_AGAIN|fetch failed|network|socket hang up|timeout/i.test(
+      msg
+    )
+  );
+}
 
 function createSafetySettings(HarmCategory, HarmBlockThreshold) {
   return [
@@ -60,17 +213,116 @@ function createSafetySettings(HarmCategory, HarmBlockThreshold) {
   ];
 }
 
-function createGeminiModel({ GoogleGenerativeAI, HarmCategory, HarmBlockThreshold, apiKey }) {
-  const genAI = new GoogleGenerativeAI(apiKey);
-  return genAI.getGenerativeModel({
-    model: 'gemini-3.1-flash-lite',
-    systemInstruction: BOT_SYSTEM_INSTRUCTION,
-    safetySettings: createSafetySettings(HarmCategory, HarmBlockThreshold),
-    generationConfig: {
-      responseMimeType: 'application/json',
-      temperature: 0.1,
+function resolveGeminiModelCandidates({ env = process.env, modelNames = null } = {}) {
+  if (Array.isArray(modelNames) && modelNames.length > 0) {
+    return [...new Set(modelNames.map((m) => String(m || '').trim()).filter(Boolean))];
+  }
+  const preferred = env && env.GEMINI_MODEL ? String(env.GEMINI_MODEL).trim() : '';
+  return [...new Set([preferred, ...GEMINI_MODEL_CANDIDATES].filter(Boolean))];
+}
+
+function createGeminiModel({
+  GoogleGenerativeAI,
+  HarmCategory,
+  HarmBlockThreshold,
+  apiKey,
+  env = process.env,
+  modelNames = null,
+  genAIInstance = null,
+}) {
+  const genAI = genAIInstance || new GoogleGenerativeAI(apiKey);
+  const candidates = resolveGeminiModelCandidates({ env, modelNames });
+  const safetySettings = createSafetySettings(HarmCategory, HarmBlockThreshold);
+  const modelCache = new Map();
+
+  function getCandidateModel(modelName) {
+    if (!modelCache.has(modelName)) {
+      modelCache.set(
+        modelName,
+        genAI.getGenerativeModel({
+          model: modelName,
+          systemInstruction: BOT_SYSTEM_INSTRUCTION,
+          safetySettings,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1,
+          },
+        })
+      );
+    }
+    return modelCache.get(modelName);
+  }
+
+  return {
+    _hasInternalFallback: true,
+    modelNames: candidates,
+    async generateContent(input, options = {}) {
+      const sleepFn = options.sleepFn || defaultSleep;
+      const nowFn = options.nowFn || (() => Date.now());
+      const logger = options.logger || console;
+      const totalBudgetMs = options.totalBudgetMs ?? DEFAULT_AI_TOTAL_BUDGET_MS;
+      const attemptTimeoutMs = options.attemptTimeoutMs ?? DEFAULT_AI_ATTEMPT_TIMEOUT_MS;
+      const startMs = nowFn();
+
+      let lastError = null;
+
+      // Cycle through available Gemini models; add a short second pass on the top models if budget allows.
+      const attemptPlan = [];
+      for (const name of candidates) {
+        attemptPlan.push({ modelName: name, isSecondPass: false });
+      }
+      attemptPlan.push({ modelName: candidates[0], isSecondPass: true });
+      if (candidates.length > 1) {
+        attemptPlan.push({ modelName: candidates[1], isSecondPass: true });
+      }
+
+      const skippedModels = new Set();
+
+      for (let idx = 0; idx < attemptPlan.length; idx++) {
+        const { modelName, isSecondPass } = attemptPlan[idx];
+        if (skippedModels.has(modelName)) continue;
+
+        const elapsed = nowFn() - startMs;
+        const remaining = totalBudgetMs - elapsed;
+        if (idx > 0 && remaining <= 2500) {
+          break;
+        }
+
+        if (isSecondPass) {
+          const pauseMs = Math.min(1400, Math.max(250, remaining - 4000));
+          if (pauseMs > 0) await sleepFn(pauseMs);
+        }
+
+        const timeoutMs = Math.min(attemptTimeoutMs, Math.max(3000, totalBudgetMs - (nowFn() - startMs)));
+
+        try {
+          const candidateModel = getCandidateModel(modelName);
+          return await withTimeout(
+            candidateModel.generateContent(input),
+            timeoutMs,
+            `Gemini (${modelName}) timeout`
+          );
+        } catch (err) {
+          lastError = err;
+          if (isFatalGeminiAuthError(err)) {
+            throw err;
+          }
+          if (isModelUnavailableError(err)) {
+            skippedModels.add(modelName);
+            logger.log(`Model ${modelName} tidak tersedia, pindah ke fallback berikutnya.`);
+            continue;
+          }
+          logger.error(`Gemini attempt gagal (${modelName}):`, err?.message || err);
+          if (!isSecondPass && idx < candidates.length - 1) {
+            const backoffMs = Math.min(900 + Math.floor(Math.random() * 400), Math.max(0, totalBudgetMs - (nowFn() - startMs) - 3000));
+            if (backoffMs > 0) await sleepFn(backoffMs);
+          }
+        }
+      }
+
+      throw lastError || new Error('Semua percobaan memanggil Gemini AI gagal.');
     },
-  });
+  };
 }
 
 const BOT_SYSTEM_INSTRUCTION = `Kamu adalah asisten pengatur keuangan FinanceTracker yang cerdas, jujur, dan akurat.
@@ -235,6 +487,24 @@ function escapeCsvField(value) {
   return `"${cleaned}"`;
 }
 
+function parseUnsignedNumericToken(rawNumStr, hasUnitSuffix = false) {
+  let cleaned = String(rawNumStr || '').replace(/[\s]/g, '');
+  if (!cleaned) return null;
+
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(cleaned)) {
+    cleaned = cleaned.replace(/,/g, '');
+  } else if (hasUnitSuffix && /^\d+[.,]\d{1,2}$/.test(cleaned)) {
+    cleaned = cleaned.replace(',', '.');
+  } else {
+    cleaned = cleaned.replace(/,/g, '');
+  }
+
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 function normalizeAmount(val) {
   if (typeof val === 'number') {
     return Number.isFinite(val) && val > 0 ? val : null;
@@ -242,14 +512,20 @@ function normalizeAmount(val) {
   if (typeof val === 'string') {
     const trimmed = val.trim();
     if (!trimmed) return null;
-    let cleaned = trimmed.replace(/[Rp\s]/gi, '');
-    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
-      cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-    } else {
-      cleaned = cleaned.replace(/,/g, '');
+
+    const unitMatch = trimmed.match(/^(?:rp\.?\s*)?([\d.,]+)\s*(rb|ribu|k|jt|juta)$/i);
+    if (unitMatch) {
+      const base = parseUnsignedNumericToken(unitMatch[1], true);
+      if (!base) return null;
+      const unit = unitMatch[2].toLowerCase();
+      const mult = unit === 'jt' || unit === 'juta' ? 1000000 : 1000;
+      const scaled = Math.round(base * mult);
+      return Number.isFinite(scaled) && scaled > 0 ? scaled : null;
     }
-    const parsed = Number(cleaned);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+
+    if (trimmed.startsWith('-')) return null;
+    const cleaned = trimmed.replace(/rp\.?\s*/gi, '');
+    return parseUnsignedNumericToken(cleaned, false);
   }
   return null;
 }
@@ -333,6 +609,58 @@ function escapeUnescapedNewlinesInJsonStrings(str) {
   return out;
 }
 
+function stripTrailingJsonCommas(str) {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      out += ch;
+      continue;
+    }
+    if (!inString && ch === ',') {
+      let j = i + 1;
+      while (j < str.length && /\s/.test(str[j])) j++;
+      if (j < str.length && (str[j] === '}' || str[j] === ']')) {
+        continue;
+      }
+    }
+    out += ch;
+  }
+
+  return out;
+}
+
+function tryParseJsonCandidate(candidate) {
+  const attempts = [
+    candidate,
+    stripTrailingJsonCommas(candidate),
+    escapeUnescapedNewlinesInJsonStrings(candidate),
+    stripTrailingJsonCommas(escapeUnescapedNewlinesInJsonStrings(candidate)),
+  ];
+  for (const text of attempts) {
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      // Lanjut ke variasi berikutnya
+    }
+  }
+  return null;
+}
+
 /**
  * Meng-parse JSON dari output Gemini dengan beberapa lapisan fallback yang aman.
  */
@@ -346,26 +674,36 @@ function extractJsonFromAiResponse(rawText) {
     .replace(/```\s*/g, '')
     .trim();
 
-  try {
-    return JSON.parse(stripped);
-  } catch (_) {
-    const firstBrace = stripped.indexOf('{');
-    const lastBrace = stripped.lastIndexOf('}');
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      const candidate = stripped.slice(firstBrace, lastBrace + 1);
-      try {
-        return JSON.parse(candidate);
-      } catch (_) {
-        try {
-          return JSON.parse(escapeUnescapedNewlinesInJsonStrings(candidate));
-        } catch (_) {
-          // Lanjut ke pengecekan non-JSON
-        }
-      }
+  const directParsed = tryParseJsonCandidate(stripped);
+  if (directParsed !== null) {
+    if (Array.isArray(directParsed)) {
+      return { action: 'record', transactions: directParsed };
+    }
+    return directParsed;
+  }
+
+  const firstBrace = stripped.indexOf('{');
+  const lastBrace = stripped.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    const candidate = stripped.slice(firstBrace, lastBrace + 1);
+    const sliceParsed = tryParseJsonCandidate(candidate);
+    if (sliceParsed !== null) {
+      return sliceParsed;
     }
   }
 
-  if (!stripped.startsWith('{')) {
+  const firstBracket = stripped.indexOf('[');
+  const lastBracket = stripped.lastIndexOf(']');
+  if (firstBracket !== -1 && lastBracket > firstBracket && (firstBrace === -1 || firstBracket < firstBrace)) {
+    const arrCandidate = stripped.slice(firstBracket, lastBracket + 1);
+    const arrParsed = tryParseJsonCandidate(arrCandidate);
+    if (Array.isArray(arrParsed)) {
+      return { action: 'record', transactions: arrParsed };
+    }
+  }
+
+  const looksLikeBrokenJson = stripped.startsWith('{') || /"(?:action|transactions|summary_query|amount)"\s*:/.test(stripped);
+  if (!looksLikeBrokenJson) {
     return {
       action: 'chat',
       reply: stripped,
@@ -375,6 +713,171 @@ function extractJsonFromAiResponse(rawText) {
   }
 
   return null;
+}
+
+const QUESTION_OR_REPORT_PATTERN = /\?|\b(berapa|rekap|laporan|rincian|detail lengkap|ringkasan|cek saldo|saldo saya|total semua|semua waktu|kenapa|mengapa|bagaimana|gimana|kok bisa|analisa|analisis|evaluasi|tips|saran|hapus|edit|ubah|ganti|batalkan|daftar transaksi|list transaksi|dari tanggal|sampai sekarang)\b/i;
+
+function extractMoneyMatchFromClause(clause) {
+  const input = String(clause || '');
+  const candidates = [];
+
+  // 1. Angka dengan satuan jelas: 25rb, 25k, 1.5jt, 1,5 juta
+  const unitRe = /(?:^|[\s:(\-/])(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(rb|ribu|k|jt|juta)\b/gi;
+  let m;
+  while ((m = unitRe.exec(input)) !== null) {
+    const base = parseUnsignedNumericToken(m[1], true);
+    if (!base) continue;
+    const unit = m[2].toLowerCase();
+    const mult = unit === 'jt' || unit === 'juta' ? 1000000 : 1000;
+    const amount = Math.round(base * mult);
+    if (amount > 0) {
+      candidates.push({ amount, priority: 3, index: m.index, raw: m[0].trim() });
+    }
+  }
+
+  // 2. Prefix Rp eksplisit: Rp 90.320, Rp90320, Rp. 25,000
+  const rpRe = /(?:^|[\s:(\-/])(rp\.?\s*(\d{1,3}(?:[.,]\d{3})+|\d{3,9}))\b/gi;
+  while ((m = rpRe.exec(input)) !== null) {
+    const amount = parseUnsignedNumericToken(m[2], false);
+    if (amount && amount > 0) {
+      candidates.push({ amount, priority: 3, index: m.index, raw: m[1].trim() });
+    }
+  }
+
+  // 3. Angka ribuan bertitik: 25.000, 127.150, 1.500.000
+  const thousandRe = /(?:^|[\s:(\-/])(\d{1,3}(?:\.\d{3})+)(?=$|[\s).,;!\-])/g;
+  while ((m = thousandRe.exec(input)) !== null) {
+    const amount = parseUnsignedNumericToken(m[1], false);
+    if (amount && amount >= 100) {
+      candidates.push({ amount, priority: 2, index: m.index, raw: m[1].trim() });
+    }
+  }
+
+  // 4. Angka polos >= 500 (minimal 3-9 digit, bukan diawali 0, bukan tahun, bukan ID pesanan)
+  if (candidates.length === 0) {
+    const bareRe = /(?:^|[\s:(\-/])([1-9]\d{2,8})(?=$|[\s).,;!\-])/g;
+    while ((m = bareRe.exec(input)) !== null) {
+      const token = m[1];
+      const val = Number(token);
+      if (!Number.isFinite(val) || val < 500) continue;
+      const before = input.slice(Math.max(0, m.index - 24), m.index + 1);
+      const after = input.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      if (/#\s*$/.test(before) || /\b(?:no|nomor|order|resi|kode|wa|hp|rt|rw|jam|pukul)\s*[:.]?\s*$/i.test(before)) {
+        continue;
+      }
+      if (val >= 1900 && val <= 2100 && /(?:tgl|tanggal|thn|tahun|jan|feb|mar|apr|mei|jun|jul|agu|agt|sep|okt|nov|des|\/|-)\s*$/i.test(before)) {
+        continue;
+      }
+      if (/^\s*(?:x|pcs|porsi|cup|botol|item|buah|lembar)\b/i.test(after)) {
+        continue;
+      }
+      candidates.push({ amount: val, priority: 1, index: m.index, raw: token });
+    }
+  }
+
+  if (candidates.length === 0) return null;
+
+  const maxPriority = Math.max(...candidates.map((c) => c.priority));
+  const bestTier = candidates.filter((c) => c.priority === maxPriority);
+  return bestTier[bestTier.length - 1];
+}
+
+function inferCategoryAndTypeFallback(clause) {
+  const text = String(clause || '');
+  const hasIncomeCue = /\b(gaji|gajian|bonus|thr|pemasukan|income|masuk|terima|dapat|dapet|diterima|transfer masuk|dana masuk|cashback|refund|komisi|omzet|kiriman|dikasih|dibayar)\b/i.test(text);
+  const hasExpenseCue = /\b(beli|bayar|jajan|makan|minum|ongkir|parkir|bensin|pesan|order|checkout|belanja|tagihan|pengeluaran|keluar)\b/i.test(text);
+
+  let type = 'pengeluaran';
+  if (hasIncomeCue && !/\b(beli|bayar|jajan|belanja|pengeluaran|checkout)\b/i.test(text)) {
+    type = 'pemasukan';
+  } else if (hasExpenseCue) {
+    type = 'pengeluaran';
+  }
+
+  let category = null;
+  for (const rule of FALLBACK_CATEGORY_KEYWORDS) {
+    if (rule.pattern.test(text)) {
+      category = rule.category;
+      if (rule.type && !hasExpenseCue) {
+        type = rule.type;
+      }
+      break;
+    }
+  }
+
+  if (!category) {
+    category = 'Lainnya';
+  }
+
+  return { type, category };
+}
+
+function cleanFallbackNote(clause, matchedRaw) {
+  let note = String(clause || '').trim();
+  if (matchedRaw) {
+    const escaped = matchedRaw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    note = note.replace(new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`, 'i'), ' ');
+  }
+  note = note
+    .replace(/\b(?:kemarin|hari ini|tadi|barusan)\b/gi, ' ')
+    .replace(/^[\s\-:,•*]+|[\s\-:,]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!note || note.length < 2) {
+    note = String(clause || '').trim();
+  }
+  return note.charAt(0).toUpperCase() + note.slice(1);
+}
+
+/**
+ * Parser fallback deterministik untuk teks transaksi berbahasa Indonesia jika AI gagal/rate-limit.
+ */
+function parseTransactionsFallback(text, now = new Date()) {
+  const raw = String(text || '').trim();
+  if (!raw || raw.startsWith('/')) return [];
+  if (QUESTION_OR_REPORT_PATTERN.test(raw)) return [];
+
+  // Pecah baris atau titik koma terlebih dahulu
+  const primaryParts = raw
+    .split(/\r?\n|;+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  // Pecah "dan" / koma hanya bila kedua sisi memiliki nominal jelas
+  const clauses = [];
+  for (const part of primaryParts) {
+    const subParts = part.split(/\s+(?:dan|&)\s+|,\s+/i).map((s) => s.trim()).filter(Boolean);
+    if (subParts.length > 1 && subParts.every((s) => Boolean(extractMoneyMatchFromClause(s)))) {
+      clauses.push(...subParts);
+    } else {
+      clauses.push(part);
+    }
+  }
+
+  const results = [];
+  for (const clause of clauses) {
+    const money = extractMoneyMatchFromClause(clause);
+    if (!money || !money.amount) continue;
+
+    const { type, category } = inferCategoryAndTypeFallback(clause);
+    let dateHint = null;
+    if (/\bkemarin\b/i.test(clause)) {
+      dateHint = formatWibDateOnly(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+    }
+    const txDate = resolveTransactionTimestamp(dateHint, now);
+    const note = cleanFallbackNote(clause, money.raw);
+
+    results.push({
+      amount: money.amount,
+      type,
+      category: normalizeCategory(category, type),
+      date: txDate,
+      note,
+    });
+  }
+
+  return results;
 }
 
 /**
@@ -418,11 +921,37 @@ async function sendSafeMessage(bot, chatId, text, options = {}) {
   try {
     return await bot.sendMessage(chatId, text, options);
   } catch (err) {
-    if (options && options.parse_mode) {
-      const fallbackOpts = { ...options };
-      delete fallbackOpts.parse_mode;
-      return await bot.sendMessage(chatId, text, fallbackOpts);
+    const errMsg = String(err?.message || err || '');
+    const hasParseMode = Boolean(options && options.parse_mode);
+    const hasReply = Boolean(options && options.reply_to_message_id);
+
+    if (hasReply && /repl|message to be replied not found/i.test(errMsg)) {
+      const noReplyOpts = { ...options };
+      delete noReplyOpts.reply_to_message_id;
+      return await sendSafeMessage(bot, chatId, text, noReplyOpts);
     }
+
+    if (hasParseMode) {
+      const noParseOpts = { ...options };
+      delete noParseOpts.parse_mode;
+      try {
+        return await bot.sendMessage(chatId, text, noParseOpts);
+      } catch (err2) {
+        if (hasReply) {
+          const plainOpts = { ...noParseOpts };
+          delete plainOpts.reply_to_message_id;
+          return await bot.sendMessage(chatId, text, plainOpts);
+        }
+        throw err2;
+      }
+    }
+
+    if (hasReply) {
+      const noReplyOpts = { ...options };
+      delete noReplyOpts.reply_to_message_id;
+      return await bot.sendMessage(chatId, text, noReplyOpts);
+    }
+
     throw err;
   }
 }
@@ -430,10 +959,30 @@ async function sendSafeMessage(bot, chatId, text, options = {}) {
 async function sendLongMessage(bot, chatId, text, options = {}) {
   const chunks = splitTelegramMessage(text);
   let lastResult = null;
-  for (const chunk of chunks) {
-    lastResult = await sendSafeMessage(bot, chatId, chunk, options);
+  for (let i = 0; i < chunks.length; i++) {
+    const chunkOpts = i === 0 ? options : { ...options };
+    if (i > 0 && chunkOpts.reply_to_message_id) {
+      delete chunkOpts.reply_to_message_id;
+    }
+    lastResult = await sendSafeMessage(bot, chatId, chunks[i], chunkOpts);
   }
   return lastResult;
+}
+
+function normalizeTransactionRecord(docId, data = {}) {
+  const parsedDate = parseDateStringWib(data.date);
+  return {
+    id: docId,
+    amount: Number(data.amount) || 0,
+    type: normalizeTransactionType(data.type),
+    category: String(data.category || 'Lainnya'),
+    date: parsedDate ? parsedDate.timestamp : String(data.date || ''),
+    dateOnly: parsedDate ? parsedDate.dateOnly : '',
+    sortKey: parsedDate ? parsedDate.sortKey : 0,
+    note: data.note ? String(data.note) : '',
+    image_path: data.image_path || null,
+    created_at: data.created_at || '',
+  };
 }
 
 /**
@@ -445,20 +994,7 @@ async function fetchUserTransactions(db, uid) {
   const items = [];
 
   snapshot.forEach((doc) => {
-    const data = doc.data() || {};
-    const parsedDate = parseDateStringWib(data.date);
-    items.push({
-      id: doc.id,
-      amount: Number(data.amount) || 0,
-      type: normalizeTransactionType(data.type),
-      category: String(data.category || 'Lainnya'),
-      date: parsedDate ? parsedDate.timestamp : String(data.date || ''),
-      dateOnly: parsedDate ? parsedDate.dateOnly : '',
-      sortKey: parsedDate ? parsedDate.sortKey : 0,
-      note: data.note ? String(data.note) : '',
-      image_path: data.image_path || null,
-      created_at: data.created_at || '',
-    });
+    items.push(normalizeTransactionRecord(doc.id, doc.data() || {}));
   });
 
   items.sort((a, b) => b.sortKey - a.sortKey);
@@ -511,6 +1047,22 @@ function computeTotals(transactions) {
     byCategoryIncome,
     byCategoryExpense,
   };
+}
+
+function formatMonthlySummaryFooter(allTransactions, now = new Date()) {
+  const nowParts = getWibDateParts(now);
+  const { startDate, endDate } = getCurrentWibMonthRange(now);
+  const monthTxs = filterTransactions(allTransactions, { startDate, endDate });
+  const monthTotals = computeTotals(monthTxs);
+  const monthLabel = `${MONTHS_FULL_ID[nowParts.month - 1]} ${nowParts.year}`;
+
+  return (
+    `\n\n──────────────\n` +
+    `📅 *Bulan Ini (${escapeMarkdown(monthLabel)}):*\n` +
+    `🔴 Pengeluaran: ${formatRupiah(monthTotals.totalExpense)}\n` +
+    `🟢 Pemasukan: ${formatRupiah(monthTotals.totalIncome)}\n` +
+    `💵 Selisih: ${formatRupiah(monthTotals.balance)}`
+  );
 }
 
 function formatGroupedTxList(items) {
@@ -609,7 +1161,11 @@ function formatFinancialReport({
   return parts.join('\n\n──────────────\n\n');
 }
 
-function buildAiFinancialContext(allTransactions, now = new Date()) {
+function buildAiFinancialContext(
+  allTransactions,
+  now = new Date(),
+  { includeSamples = true, maxSamples = 30 } = {}
+) {
   const nowParts = getWibDateParts(now);
   const { startDate: monthStart, endDate: monthEnd } = getCurrentWibMonthRange(now);
   const allTotals = computeTotals(allTransactions);
@@ -632,12 +1188,14 @@ function buildAiFinancialContext(allTransactions, now = new Date()) {
     ctx += `- Pengeluaran per Kategori Bulan Ini: ${expCats.map(([k, v]) => `${k} ${formatRupiah(v)}`).join(', ')}\n`;
   }
 
-  const contextTxs = (monthTxs.length > 0 ? monthTxs : allTransactions).slice(0, 120);
-  if (contextTxs.length > 0) {
-    ctx += `\nSAMPEL RIWAYAT TRANSAKSI (${contextTxs.length} transaksi terbaru${monthTxs.length > 0 ? ' bulan ini' : ''}):\n`;
-    for (const tx of contextTxs) {
-      const dateStr = tx.date ? `${formatIndonesianDate(tx.date)} ${formatIndonesianTime(tx.date)}`.trim() : '-';
-      ctx += `- [${dateStr}] ${tx.type}: ${formatRupiah(tx.amount)} (${tx.category})${tx.note ? ` - ${tx.note}` : ''}\n`;
+  if (includeSamples && maxSamples > 0) {
+    const contextTxs = (monthTxs.length > 0 ? monthTxs : allTransactions).slice(0, maxSamples);
+    if (contextTxs.length > 0) {
+      ctx += `\nSAMPEL RIWAYAT TRANSAKSI (${contextTxs.length} transaksi terbaru${monthTxs.length > 0 ? ' bulan ini' : ''}):\n`;
+      for (const tx of contextTxs) {
+        const dateStr = tx.date ? `${formatIndonesianDate(tx.date)} ${formatIndonesianTime(tx.date)}`.trim() : '-';
+        ctx += `- [${dateStr}] ${tx.type}: ${formatRupiah(tx.amount)} (${tx.category})${tx.note ? ` - ${tx.note}` : ''}\n`;
+      }
     }
   }
 
@@ -653,15 +1211,19 @@ async function uploadReceiptToSupabase({ fetchImpl, supabaseUrl, supabaseKey, ui
   const storagePath = `${uid}/receipts/${fileName}`;
   const uploadUrl = `${cleanUrl}/storage/v1/object/receipts/${storagePath}`;
 
-  const uploadResponse = await fetchImpl(uploadUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${supabaseKey}`,
-      apikey: supabaseKey,
-      'Content-Type': mimeType,
-    },
-    body: buffer,
-  });
+  const uploadResponse = await withTimeout(
+    fetchImpl(uploadUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${supabaseKey}`,
+        apikey: supabaseKey,
+        'Content-Type': mimeType,
+      },
+      body: buffer,
+    }),
+    DEFAULT_FETCH_TIMEOUT_MS,
+    'Upload foto struk ke Supabase timeout'
+  );
 
   if (uploadResponse.ok) {
     return `${cleanUrl}/storage/v1/object/public/receipts/${storagePath}`;
@@ -685,6 +1247,17 @@ function extractResponseTextSafely(result) {
   }
 }
 
+function mergeTransactionsById(baseTxs, extraTxs) {
+  const map = new Map();
+  for (const tx of baseTxs) {
+    map.set(tx.id, tx);
+  }
+  for (const tx of extraTxs) {
+    map.set(tx.id, tx);
+  }
+  return [...map.values()].sort((a, b) => b.sortKey - a.sortKey);
+}
+
 function createBotController({
   db,
   bot,
@@ -693,8 +1266,14 @@ function createBotController({
   fetchImpl = globalThis.fetch,
   env = process.env,
   nowFn = () => new Date(),
+  sleepFn = defaultSleep,
+  aiTotalBudgetMs = DEFAULT_AI_TOTAL_BUDGET_MS,
+  aiAttemptTimeoutMs = DEFAULT_AI_ATTEMPT_TIMEOUT_MS,
+  maxAiRetries = 3,
   logger = console,
 }) {
+  const chatHistoryQueues = new Map();
+
   async function getUserSession(chatId) {
     const doc = await db.collection('telegram_sessions').doc(String(chatId)).get();
     if (!doc.exists) return null;
@@ -706,27 +1285,41 @@ function createBotController({
     };
   }
 
-  async function appendChatHistory(chatId, userText, botText) {
-    try {
-      const session = await getUserSession(chatId);
-      if (!session) return;
-      const clip = (s, max = 300) => {
-        const str = String(s || '').trim();
-        return str.length > max ? `${str.slice(0, max)}...` : str;
-      };
-      const updated = [
-        ...session.recentChat,
-        { role: 'user', text: clip(userText, 250) },
-        { role: 'bot', text: clip(botText, 350) },
-      ].slice(-MAX_RECENT_CHAT_TURNS * 2);
+  function appendChatHistory(chatId, userText, botText) {
+    const key = String(chatId);
+    const prev = chatHistoryQueues.get(key) || Promise.resolve();
+    const next = prev
+      .catch(() => {})
+      .then(async () => {
+        try {
+          const session = await getUserSession(chatId);
+          if (!session) return;
+          const clip = (s, max = 300) => {
+            const str = String(s || '').trim();
+            return str.length > max ? `${str.slice(0, max)}...` : str;
+          };
+          const updated = [
+            ...session.recentChat,
+            { role: 'user', text: clip(userText, 250) },
+            { role: 'bot', text: clip(botText, 350) },
+          ].slice(-MAX_RECENT_CHAT_TURNS * 2);
 
-      await db.collection('telegram_sessions').doc(String(chatId)).set(
-        { recent_chat: updated },
-        { merge: true }
-      );
-    } catch (err) {
-      logger.error('Failed saving recent_chat:', err);
-    }
+          await db.collection('telegram_sessions').doc(key).set(
+            { recent_chat: updated },
+            { merge: true }
+          );
+        } catch (err) {
+          logger.error('Failed saving recent_chat:', err);
+        }
+      });
+
+    chatHistoryQueues.set(key, next);
+    next.finally(() => {
+      if (chatHistoryQueues.get(key) === next) {
+        chatHistoryQueues.delete(key);
+      }
+    });
+    return next;
   }
 
   async function claimUpdateId(chatId, updateId) {
@@ -762,6 +1355,216 @@ function createBotController({
     } catch (_) {
       // Abaikan jika gagal hapus status message
     }
+  }
+
+  async function callModelResilient(input, { budgetMs = aiTotalBudgetMs } = {}) {
+    if (!model || typeof model.generateContent !== 'function') {
+      throw new Error('Model AI tidak terkonfigurasi.');
+    }
+
+    if (model._hasInternalFallback) {
+      return await model.generateContent(input, {
+        sleepFn,
+        totalBudgetMs: budgetMs,
+        attemptTimeoutMs: aiAttemptTimeoutMs,
+        logger,
+      });
+    }
+
+    let lastErr = null;
+    for (let attempt = 1; attempt <= maxAiRetries; attempt++) {
+      try {
+        return await withTimeout(
+          model.generateContent(input),
+          aiAttemptTimeoutMs,
+          'AI timeout'
+        );
+      } catch (err) {
+        lastErr = err;
+        if (isFatalGeminiAuthError(err) || attempt === maxAiRetries) {
+          throw err;
+        }
+        const delayMs = 450 * attempt + Math.floor(Math.random() * 250);
+        await sleepFn(delayMs);
+      }
+    }
+    throw lastErr;
+  }
+
+  async function downloadTelegramImageWithRetry(fileId, imageDoc) {
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const fileLink = await withTimeout(
+          bot.getFileLink(fileId),
+          DEFAULT_FETCH_TIMEOUT_MS,
+          'Telegram getFileLink timeout'
+        );
+        const imageResp = await withTimeout(
+          fetchImpl(fileLink),
+          DEFAULT_FETCH_TIMEOUT_MS,
+          'Download foto Telegram timeout'
+        );
+        if (!imageResp.ok) {
+          const httpErr = new Error(`Gagal mengunduh foto dari Telegram (${imageResp.status})`);
+          httpErr.status = imageResp.status;
+          throw httpErr;
+        }
+
+        let mimeType = 'image/jpeg';
+        const contentType = imageResp.headers?.get?.('content-type');
+        if (contentType && contentType.startsWith('image/')) {
+          mimeType = contentType.split(';')[0].trim();
+        } else if (imageDoc && imageDoc.mime_type) {
+          mimeType = imageDoc.mime_type;
+        } else if (String(fileLink).toLowerCase().endsWith('.png')) {
+          mimeType = 'image/png';
+        }
+
+        const arrayBuffer = await imageResp.arrayBuffer();
+        return {
+          buffer: Buffer.from(arrayBuffer),
+          mimeType,
+        };
+      } catch (err) {
+        lastErr = err;
+        if (attempt < 3) {
+          await sleepFn(400 * attempt);
+        }
+      }
+    }
+    throw lastErr || new Error('Gagal mengunduh foto dari Telegram.');
+  }
+
+  async function saveDocWithRetry(docRef, dataToSave) {
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await docRef.set(dataToSave);
+        return;
+      } catch (err) {
+        lastErr = err;
+        if (attempt < 2) {
+          await sleepFn(300);
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  async function recordAndReplyTransactions({
+    chatId,
+    uid,
+    msg,
+    statusMsg,
+    validTransactions,
+    allTxs,
+    downloadedBuffer,
+    downloadedMime,
+    now,
+    text,
+    usedFallback = false,
+  }) {
+    let publicImageUrl = null;
+    if (downloadedBuffer) {
+      try {
+        publicImageUrl = await uploadReceiptToSupabase({
+          fetchImpl,
+          supabaseUrl: env.SUPABASE_URL,
+          supabaseKey: env.SUPABASE_ANON_KEY,
+          uid,
+          buffer: downloadedBuffer,
+          mimeType: downloadedMime,
+        });
+      } catch (uploadErr) {
+        logger.error('Supabase Upload Error:', uploadErr);
+      }
+    }
+
+    const userTransactionsRef = db.collection('users').doc(uid).collection('transactions');
+    const createdAt = formatWibTimestamp(now);
+    const savedReplies = [];
+    const savedNormalized = [];
+
+    for (const tx of validTransactions) {
+      const newTxRef = userTransactionsRef.doc();
+      const docId = `${tx.type}_${newTxRef.id}`;
+      const dataToSave = {
+        id: docId,
+        amount: tx.amount,
+        type: tx.type,
+        category: tx.category,
+        date: tx.date,
+        note: tx.note,
+        image_path: publicImageUrl,
+        created_at: createdAt,
+      };
+
+      await saveDocWithRetry(userTransactionsRef.doc(docId), dataToSave);
+      savedNormalized.push(normalizeTransactionRecord(docId, dataToSave));
+
+      const icon = tx.type === 'pemasukan' ? '🟢' : '🔴';
+      savedReplies.push(
+        `${icon} Tipe: ${tx.type}\n` +
+        `💰 Nominal: ${formatRupiah(tx.amount)}\n` +
+        `📁 Kategori: ${escapeMarkdown(tx.category)}\n` +
+        `📅 Tanggal: ${escapeMarkdown(formatIndonesianDate(tx.date))} ${formatIndonesianTime(tx.date)}\n` +
+        `📝 Catatan: ${escapeMarkdown(tx.note)}`
+      );
+    }
+
+    let updatedAllTxs = mergeTransactionsById(allTxs, savedNormalized);
+    try {
+      const latestTxs = await fetchUserTransactions(db, uid);
+      updatedAllTxs = mergeTransactionsById(latestTxs, savedNormalized);
+    } catch (refreshErr) {
+      logger.error('Refresh transactions after save warning:', refreshErr);
+    }
+
+    const monthlyFooter = formatMonthlySummaryFooter(updatedAllTxs, now);
+    const fallbackNote = usedFallback
+      ? '\n\n_(Dicatat via mode cadangan otomatis)_'
+      : '';
+
+    const headerAndItems =
+      validTransactions.length === 1
+        ? `✅ *Transaksi Berhasil Dicatat!*\n\n${savedReplies[0]}`
+        : `✅ *${validTransactions.length} Transaksi Berhasil Dicatat!*\n\n${savedReplies.join('\n\n──────────────\n\n')}`;
+
+    const finalReply = `${headerAndItems}${monthlyFooter}${fallbackNote}`;
+    const replyOpts = msg.message_id
+      ? { parse_mode: 'Markdown', reply_to_message_id: msg.message_id }
+      : { parse_mode: 'Markdown' };
+
+    await tryDeleteMessage(chatId, statusMsg?.message_id);
+    await sendLongMessage(bot, chatId, finalReply, replyOpts);
+    await appendChatHistory(chatId, text || '[Foto Struk]', `Mencatat ${validTransactions.length} transaksi.`);
+  }
+
+  function extractValidTransactions(parsedData, now, text) {
+    let rawTxList = [];
+    if (Array.isArray(parsedData.transactions) && parsedData.transactions.length > 0) {
+      rawTxList = parsedData.transactions;
+    } else if (parsedData.transaction_data && typeof parsedData.transaction_data === 'object') {
+      rawTxList = [parsedData.transaction_data];
+    } else if (parsedData.transaction && typeof parsedData.transaction === 'object') {
+      rawTxList = [parsedData.transaction];
+    } else if (parsedData.data && typeof parsedData.data === 'object' && !Array.isArray(parsedData.data)) {
+      rawTxList = [parsedData.data];
+    }
+
+    const validTransactions = [];
+    for (const item of rawTxList) {
+      if (!item || typeof item !== 'object') continue;
+      const amount = normalizeAmount(item.amount);
+      if (!amount) continue;
+      const txType = normalizeTransactionType(item.type);
+      const category = normalizeCategory(item.category, txType);
+      const txDate = resolveTransactionTimestamp(item.date, now);
+      const note = String(item.note || '').trim() || (text ? text : 'Scan Struk Otomatis');
+      validTransactions.push({ amount, type: txType, category, date: txDate, note });
+    }
+    return validTransactions;
   }
 
   function parseCommand(text) {
@@ -947,19 +1750,35 @@ function createBotController({
 
     let statusMsg = null;
     try {
-      statusMsg = await sendSafeMessage(bot, chatId, '🤖 AI sedang memproses pesan...');
+      const statusOpts = msg.message_id ? { reply_to_message_id: msg.message_id } : {};
+      statusMsg = await sendSafeMessage(bot, chatId, '🤖 AI sedang memproses pesan...', statusOpts);
     } catch (_) {
       // Abaikan jika gagal kirim indikator status
     }
 
+    const now = nowFn();
+    let allTxs = [];
+    let downloadedBuffer = null;
+    let downloadedMime = 'image/jpeg';
+
     try {
-      const now = nowFn();
-      const allTxs = await fetchUserTransactions(db, session.uid);
-      const financialContext = buildAiFinancialContext(allTxs, now);
+      allTxs = await fetchUserTransactions(db, session.uid);
+
+      // Jeda ringan antar foto dalam satu album agar tidak menabrak limit RPS Gemini secara bersamaan
+      if (hasImage && msg.media_group_id) {
+        const msgNum = Number(msg.message_id) || 0;
+        const staggerMs = (msgNum % 4) * 650;
+        if (staggerMs > 0) await sleepFn(staggerMs);
+      }
+
+      const financialContext = buildAiFinancialContext(allTxs, now, {
+        includeSamples: !hasImage,
+        maxSamples: hasImage ? 0 : 30,
+      });
 
       let promptParts = `${financialContext}\n`;
 
-      if (session.recentChat.length > 0) {
+      if (!hasImage && session.recentChat.length > 0) {
         promptParts += '\nRIWAYAT PERCAKAPAN TERAKHIR:\n';
         for (const turn of session.recentChat) {
           promptParts += `${turn.role === 'user' ? 'User' : 'Bot'}: ${turn.text}\n`;
@@ -976,29 +1795,15 @@ function createBotController({
 
       promptParts += `\nPESAN DARI USER:\n${text || '(User mengirim foto tanpa caption)'}`;
 
-      let downloadedBuffer = null;
-      let downloadedMime = 'image/jpeg';
       let aiRawText = '';
 
       if (hasImage) {
         const fileId = msg.photo && msg.photo.length > 0
           ? msg.photo[msg.photo.length - 1].file_id
           : imageDoc.file_id;
-        const fileLink = await bot.getFileLink(fileId);
-        const imageResp = await fetchImpl(fileLink);
-        if (!imageResp.ok) {
-          throw new Error(`Gagal mengunduh foto dari Telegram (${imageResp.status})`);
-        }
-        const contentType = imageResp.headers?.get?.('content-type');
-        if (contentType && contentType.startsWith('image/')) {
-          downloadedMime = contentType.split(';')[0].trim();
-        } else if (imageDoc && imageDoc.mime_type) {
-          downloadedMime = imageDoc.mime_type;
-        } else if (String(fileLink).toLowerCase().endsWith('.png')) {
-          downloadedMime = 'image/png';
-        }
-        const arrayBuffer = await imageResp.arrayBuffer();
-        downloadedBuffer = Buffer.from(arrayBuffer);
+        const downloaded = await downloadTelegramImageWithRetry(fileId, imageDoc);
+        downloadedBuffer = downloaded.buffer;
+        downloadedMime = downloaded.mimeType;
 
         const imagePrompt =
           'Periksa gambar yang dikirim user beserta konteks di bawah. ' +
@@ -1006,17 +1811,34 @@ function createBotController({
           'Jika gambar BUKAN bukti transaksi keuangan (misal setup PC, selfie, benda biasa), wajib set action="chat", is_receipt=false, transactions=[].\n\n' +
           promptParts;
 
-        const result = await model.generateContent([
+        const result = await callModelResilient([
           imagePrompt,
           { inlineData: { data: downloadedBuffer.toString('base64'), mimeType: downloadedMime } },
         ]);
         aiRawText = extractResponseTextSafely(result);
       } else {
-        const result = await model.generateContent(promptParts);
+        const result = await callModelResilient(promptParts);
         aiRawText = extractResponseTextSafely(result);
       }
 
       if (aiRawText === '__SAFETY_BLOCKED__') {
+        const fallbackTxs = text ? parseTransactionsFallback(text, now) : [];
+        if (fallbackTxs.length > 0) {
+          await recordAndReplyTransactions({
+            chatId,
+            uid: session.uid,
+            msg,
+            statusMsg,
+            validTransactions: fallbackTxs,
+            allTxs,
+            downloadedBuffer,
+            downloadedMime,
+            now,
+            text,
+            usedFallback: true,
+          });
+          return;
+        }
         await tryDeleteMessage(chatId, statusMsg?.message_id);
         await sendSafeMessage(
           bot,
@@ -1026,15 +1848,54 @@ function createBotController({
         return;
       }
 
-      const parsedData = extractJsonFromAiResponse(aiRawText);
+      let parsedData = extractJsonFromAiResponse(aiRawText);
+
+      // Re-prompt JSON repair 1x jika output AI terpotong / malformed JSON
+      if ((!parsedData || typeof parsedData !== 'object') && aiRawText) {
+        try {
+          const repairPrompt =
+            `Ubah respon berikut menjadi SATU objek JSON valid sesuai skema (action, reply, transactions) tanpa markdown atau teks tambahan.\n` +
+            `Konten user: ${text || '[Foto Struk]'}\n` +
+            `Respon sebelumnya:\n${String(aiRawText).slice(0, 1200)}`;
+          const repairResult = await callModelResilient(repairPrompt, { budgetMs: 12000 });
+          const repairText = extractResponseTextSafely(repairResult);
+          if (repairText && repairText !== '__SAFETY_BLOCKED__') {
+            parsedData = extractJsonFromAiResponse(repairText);
+          }
+        } catch (repairErr) {
+          logger.error('JSON repair re-prompt failed:', repairErr?.message || repairErr);
+        }
+      }
+
       if (!parsedData || typeof parsedData !== 'object') {
         logger.log('Unparseable AI response:', aiRawText);
+        const fallbackTxs = text ? parseTransactionsFallback(text, now) : [];
+        if (fallbackTxs.length > 0) {
+          await recordAndReplyTransactions({
+            chatId,
+            uid: session.uid,
+            msg,
+            statusMsg,
+            validTransactions: fallbackTxs,
+            allTxs,
+            downloadedBuffer,
+            downloadedMime,
+            now,
+            text,
+            usedFallback: true,
+          });
+          return;
+        }
+
         await tryDeleteMessage(chatId, statusMsg?.message_id);
+        const failOpts = msg.message_id
+          ? { parse_mode: 'Markdown', reply_to_message_id: msg.message_id }
+          : { parse_mode: 'Markdown' };
         await sendSafeMessage(
           bot,
           chatId,
           '❌ Maaf, saya kurang menangkap maksud pesan itu. Coba tulis lebih singkat (misal: _"makan siang 25rb"_ atau _"rekap bulan ini"_) atau gunakan /bulan_ini.',
-          { parse_mode: 'Markdown' }
+          failOpts
         );
         return;
       }
@@ -1092,88 +1953,55 @@ function createBotController({
         return;
       }
 
-      const rawTxList = Array.isArray(parsedData.transactions) && parsedData.transactions.length > 0
-        ? parsedData.transactions
-        : parsedData.transaction_data
-          ? [parsedData.transaction_data]
-          : [];
+      const validTransactions = extractValidTransactions(parsedData, now, text);
 
-      const validTransactions = [];
-      for (const item of rawTxList) {
-        if (!item || typeof item !== 'object') continue;
-        const amount = normalizeAmount(item.amount);
-        if (!amount) continue;
-        const txType = normalizeTransactionType(item.type);
-        const category = normalizeCategory(item.category, txType);
-        const txDate = resolveTransactionTimestamp(item.date, now);
-        const note = String(item.note || '').trim() || (text ? text : 'Scan Struk Otomatis');
-        validTransactions.push({ amount, type: txType, category, date: txDate, note });
-      }
-
-      if (parsedData.action === 'record' && validTransactions.length > 0) {
+      if (validTransactions.length > 0 && (parsedData.action === 'record' || (!parsedData.reply && parsedData.is_receipt !== false))) {
         if (hasImage && parsedData.is_receipt === false) {
           const rejectReply = parsedData.reply || '📷 Gambar ini tidak terdeteksi sebagai struk atau bukti transaksi, sehingga tidak saya catat.';
+          const rejectOpts = msg.message_id
+            ? { parse_mode: 'Markdown', reply_to_message_id: msg.message_id }
+            : { parse_mode: 'Markdown' };
           await tryDeleteMessage(chatId, statusMsg?.message_id);
-          await sendLongMessage(bot, chatId, rejectReply, { parse_mode: 'Markdown' });
+          await sendLongMessage(bot, chatId, rejectReply, rejectOpts);
           await appendChatHistory(chatId, text || '[Foto]', rejectReply);
           return;
         }
 
-        let publicImageUrl = null;
-        if (downloadedBuffer) {
-          try {
-            publicImageUrl = await uploadReceiptToSupabase({
-              fetchImpl,
-              supabaseUrl: env.SUPABASE_URL,
-              supabaseKey: env.SUPABASE_ANON_KEY,
-              uid: session.uid,
-              buffer: downloadedBuffer,
-              mimeType: downloadedMime,
-            });
-          } catch (uploadErr) {
-            logger.error('Supabase Upload Error:', uploadErr);
-          }
-        }
-
-        const userTransactionsRef = db.collection('users').doc(session.uid).collection('transactions');
-        const createdAt = formatWibTimestamp(now);
-        const savedReplies = [];
-
-        for (const tx of validTransactions) {
-          const newTxRef = userTransactionsRef.doc();
-          const docId = `${tx.type}_${newTxRef.id}`;
-          const dataToSave = {
-            id: docId,
-            amount: tx.amount,
-            type: tx.type,
-            category: tx.category,
-            date: tx.date,
-            note: tx.note,
-            image_path: publicImageUrl,
-            created_at: createdAt,
-          };
-
-          await userTransactionsRef.doc(docId).set(dataToSave);
-
-          const icon = tx.type === 'pemasukan' ? '🟢' : '🔴';
-          savedReplies.push(
-            `${icon} Tipe: ${tx.type}\n` +
-            `💰 Nominal: ${formatRupiah(tx.amount)}\n` +
-            `📁 Kategori: ${escapeMarkdown(tx.category)}\n` +
-            `📅 Tanggal: ${escapeMarkdown(formatIndonesianDate(tx.date))} ${formatIndonesianTime(tx.date)}\n` +
-            `📝 Catatan: ${escapeMarkdown(tx.note)}`
-          );
-        }
-
-        const finalReply =
-          validTransactions.length === 1
-            ? `✅ *Transaksi Berhasil Dicatat!*\n\n${savedReplies[0]}`
-            : `✅ *${validTransactions.length} Transaksi Berhasil Dicatat!*\n\n${savedReplies.join('\n\n──────────────\n\n')}`;
-
-        await tryDeleteMessage(chatId, statusMsg?.message_id);
-        await sendLongMessage(bot, chatId, finalReply, { parse_mode: 'Markdown' });
-        await appendChatHistory(chatId, text || '[Foto Struk]', `Mencatat ${validTransactions.length} transaksi.`);
+        await recordAndReplyTransactions({
+          chatId,
+          uid: session.uid,
+          msg,
+          statusMsg,
+          validTransactions,
+          allTxs,
+          downloadedBuffer,
+          downloadedMime,
+          now,
+          text,
+          usedFallback: false,
+        });
         return;
+      }
+
+      // Jika AI mengira 'chat' untuk teks transaksi yang sangat jelas tapi lupa mengisi transactions
+      if (!hasImage && parsedData.action !== 'chat' && text) {
+        const fallbackTxs = parseTransactionsFallback(text, now);
+        if (fallbackTxs.length > 0) {
+          await recordAndReplyTransactions({
+            chatId,
+            uid: session.uid,
+            msg,
+            statusMsg,
+            validTransactions: fallbackTxs,
+            allTxs,
+            downloadedBuffer,
+            downloadedMime,
+            now,
+            text,
+            usedFallback: true,
+          });
+          return;
+        }
       }
 
       const chatReply =
@@ -1182,17 +2010,52 @@ function createBotController({
           ? '📷 Foto tersebut tidak terdeteksi sebagai struk atau bukti transaksi yang valid. Jika ingin mencatat manual, ketik nominal dan keterangannya ya!'
           : 'Saya belum menemukan nominal transaksi untuk dicatat. Ketik misal _"makan siang 25rb"_ atau gunakan /bulan_ini untuk melihat rincian keuanganmu.');
 
+      const chatOpts = msg.message_id && hasImage
+        ? { parse_mode: 'Markdown', reply_to_message_id: msg.message_id }
+        : { parse_mode: 'Markdown' };
+
       await tryDeleteMessage(chatId, statusMsg?.message_id);
-      await sendLongMessage(bot, chatId, chatReply, { parse_mode: 'Markdown' });
+      await sendLongMessage(bot, chatId, chatReply, chatOpts);
       await appendChatHistory(chatId, text || '[Foto]', chatReply);
     } catch (error) {
       logger.error('Handler Error:', error);
+
+      // Terakhir: tetap usahakan mencatat transaksi teks (atau foto dengan caption jelas) via parser lokal!
+      if (!isFatalGeminiAuthError(error) && text) {
+        const fallbackTxs = parseTransactionsFallback(text, now);
+        if (fallbackTxs.length > 0) {
+          try {
+            await recordAndReplyTransactions({
+              chatId,
+              uid: session.uid,
+              msg,
+              statusMsg,
+              validTransactions: fallbackTxs,
+              allTxs,
+              downloadedBuffer,
+              downloadedMime,
+              now,
+              text,
+              usedFallback: true,
+            });
+            return;
+          } catch (fallbackErr) {
+            logger.error('Fallback recording failed:', fallbackErr);
+          }
+        }
+      }
+
       await tryDeleteMessage(chatId, statusMsg?.message_id);
-      await sendSafeMessage(
-        bot,
-        chatId,
-        '❌ Maaf, terjadi gangguan sementara saat memproses pesan. Coba ulangi sebentar lagi atau gunakan /saldo & /bulan_ini.'
-      );
+      const errOpts = msg.message_id ? { reply_to_message_id: msg.message_id } : {};
+      const errMsgText = hasImage && isRateLimitOrServerError(error)
+        ? '⏳ Server AI sedang padat / limit kuota sementara setelah beberapa percobaan ulang. Silakan kirim ulang foto ini sebentar lagi, atau ketik nominal & catatannya (misal: "Makanan 90.320 Richeese") agar langsung tercatat.'
+        : '❌ Maaf, terjadi gangguan sementara saat memproses pesan. Coba ulangi sebentar lagi atau gunakan /saldo & /bulan_ini.';
+
+      try {
+        await sendSafeMessage(bot, chatId, errMsgText, errOpts);
+      } catch (sendErr) {
+        logger.error('Failed sending error notice to Telegram:', sendErr);
+      }
     }
   }
 
@@ -1202,13 +2065,17 @@ function createBotController({
     const chatId = msg.chat && msg.chat.id;
     if (!chatId) return;
 
-    const claimed = await claimUpdateId(chatId, body.update_id);
-    if (!claimed) {
-      logger.log(`Skipping duplicate update_id=${body.update_id} for chat=${chatId}`);
-      return;
-    }
+    try {
+      const claimed = await claimUpdateId(chatId, body.update_id);
+      if (!claimed) {
+        logger.log(`Skipping duplicate update_id=${body.update_id} for chat=${chatId}`);
+        return;
+      }
 
-    await handleMessage(msg);
+      await handleMessage(msg);
+    } catch (err) {
+      logger.error(`handleUpdate fatal error (update_id=${body.update_id}):`, err);
+    }
   }
 
   return {
@@ -1220,6 +2087,7 @@ function createBotController({
 
 module.exports = {
   BOT_SYSTEM_INSTRUCTION,
+  GEMINI_MODEL_CANDIDATES,
   createBotController,
   createGeminiModel,
   createSafetySettings,
@@ -1235,6 +2103,7 @@ module.exports = {
   formatFinancialReport,
   formatIndonesianDate,
   formatIndonesianTime,
+  formatMonthlySummaryFooter,
   formatRupiah,
   formatWibDateOnly,
   formatWibTimestamp,
@@ -1242,11 +2111,16 @@ module.exports = {
   getWibDateParts,
   normalizeAmount,
   normalizeCategory,
+  normalizeTransactionRecord,
   normalizeTransactionType,
   parseDateStringWib,
+  parseTransactionsFallback,
+  resolveGeminiModelCandidates,
   resolveTransactionTimestamp,
   sendLongMessage,
   sendSafeMessage,
   splitTelegramMessage,
+  stripTrailingJsonCommas,
   uploadReceiptToSupabase,
+  withTimeout,
 };
