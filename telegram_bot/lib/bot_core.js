@@ -337,11 +337,13 @@ ATURAN SANGAT PENTING:
 - Jangan pernah mengarang angka transaksi. Jika pengguna meminta laporan, ringkasan, daftar rincian transaksi, atau menanyakan total pemasukan/pengeluaran/saldo untuk periode atau kategori tertentu (misalnya "bulan ini", "dari tanggal 1 sampai sekarang", "hari ini", "kemarin", "minggu ini", "bulan lalu", "pengeluaran makanan"), WAJIB gunakan action "summary" agar sistem backend menghitung 100% langsung dari seluruh database Firebase (bukan dihitung manual olehmu).
 - Jika pengguna memprotes hasil hitungan sebelumnya atau mengatakan "ada transaksi yang terlewat / kok berkurang / hitung ulang detail bulan ini", JANGAN pernah mengiyakan angka dari teks yang di-paste pengguna dan JANGAN mengaku "sudah saya perbarui catatan lama". Gunakan action "summary" jika pengguna ingin rekap ulang dari database, atau action "chat" untuk menjelaskan secara jujur bahwa kamu tidak bisa mengedit/menghapus transaksi lama lewat chat (arahkan ke aplikasi Flutter untuk edit/hapus atau /bulan_ini untuk cek data resmi database).
 - Jika pengguna mengirim FOTO: periksa dulu apakah foto benar-benar bukti transaksi keuangan (struk, nota, faktur, mutasi, bukti transfer). Jika BUKAN bukti transaksi (misal foto setup meja/PC, selfie, pemandangan, barang tanpa struk/bukti bayar), WAJIB gunakan action "chat", "is_receipt": false, "transactions": [], dan jelaskan dengan ramah bahwa foto tersebut bukan bukti transaksi sehingga tidak dicatat.
+- ATURAN WAJIB UNTUK FOTO STRUK / NOTA / BUKTI BAYAR: secara default, 1 foto struk = TEPAT 1 transaksi tunggal di array "transactions" (KECUALI jika user secara eksplisit menulis di caption untuk memisahkan per item). Gunakan nominal TOTAL AKHIR / GRAND TOTAL / TOTAL BAYAR / PAID yang benar-benar dibayar (SUDAH termasuk subtotal + ongkir + biaya layanan/pengemasan/pajak DIKURANGI voucher/diskon/promo), dan isi juga field "receipt_total" dengan angka total akhir tersebut. DILARANG memecah baris menu, biaya pengiriman, biaya layanan, biaya pengemasan, atau biaya lain-lain menjadi transaksi terpisah. Gabungkan ringkasan toko/item pada "note" dan pilih 1 kategori utama yang paling mewakili (misalnya pesanan makanan ShopeeFood/GoFood tetap "Makanan" walau ada ongkir dan pengemasan).
 
 Format JSON wajib:
 {
   "action": "record" | "summary" | "chat",
   "is_receipt": true | false | null,
+  "receipt_total": number | null,
   "reply": "Jawaban ramah jika action='chat'. Gunakan data RINGKASAN RESMI DATABASE yang diberikan di prompt. Jangan mengarang angka.",
   "summary_query": {
     "all_time": false,
@@ -363,6 +365,7 @@ Format JSON wajib:
 }
 Contoh mapping cepat:
 - "makan siang nasi padang 25rb" -> action: "record", transactions: [{ amount: 25000, type: "pengeluaran", category: "Makanan", date: null, note: "Makan siang nasi padang" }]
+- Foto struk ShopeeFood isi 3 menu (subtotal 102rb), Voucher Diskon -15.300, ongkir/layanan/kemasan, Total Paid Rp98.700 -> action: "record", is_receipt: true, receipt_total: 98700, transactions: [{ amount: 98700, type: "pengeluaran", category: "Makanan", date: null, note: "ShopeeFood Richeese: Fire Wings 6pcs, Fire Chicken 1pcs, Pink Lava Large" }]
 - "kemarin dapat gaji 5 juta" -> action: "record" dengan date tanggal kemarin (YYYY-MM-DD)
 - "pemasukan dan pengeluaran bulan ini detail lengkap dari tanggal 1 sampai sekarang" -> action: "summary", summary_query: { all_time: false, start_date: "YYYY-MM-01", end_date: "YYYY-MM-DD (hari ini)", type: "all", category: null, detail_level: "detailed" }
 - "total pengeluaran semua waktu" -> action: "summary", summary_query: { all_time: true, start_date: null, end_date: null, type: "pengeluaran", category: null, detail_level: "summary" }
@@ -568,6 +571,135 @@ function resolveTransactionTimestamp(aiDateStr, now = new Date()) {
     return `${parsed.dateOnly} ${pad2(nowParts.hour)}:${pad2(nowParts.minute)}:${pad2(nowParts.second)}`;
   }
   return parsed.timestamp;
+}
+
+const SPLIT_RECEIPT_CAPTION_PATTERN =
+  /\b(pisah(?:kan)?|dipecah|pecah(?:kan)?|per\s*item|per\s*struk|satu[- ]per[- ]satu|masing[- ]masing|(?!(?:0|1)\b)\d+\s*struk|(?:beberapa|dua|tiga|empat|lima)\s*struk)\b/i;
+const RECEIPT_FEE_NOTE_PATTERN =
+  /\b(?:biaya\s*(?:pengiriman|kirim|ongkir|layanan|admin|administrasi|aplikasi|kemasan|pengemasan|packing|penanganan|tambahan|lain(?:-lain)?)|ongkos\s*kirim|ongkir|packing\s*fee|service\s*(?:fee|charge)|delivery\s*fee|platform\s*fee)\b|^(?:ppn|pajak|tax)\b/i;
+const RECEIPT_TOTAL_NOTE_PATTERN =
+  /^(?:total\s*(?:bayar|pembayaran|tagihan|belanja|pesanan|keseluruhan|akhir)|grand\s*total|paid)$/i;
+const RECEIPT_SUBTOTAL_NOTE_PATTERN = /^sub\s*-?\s*total\b/i;
+
+function shouldSplitReceiptItems(captionText = '') {
+  return SPLIT_RECEIPT_CAPTION_PATTERN.test(String(captionText || '').trim());
+}
+
+function getParsedReceiptTotal(parsedData = {}) {
+  if (!parsedData || typeof parsedData !== 'object') return null;
+  const raw =
+    parsedData.receipt_total ??
+    parsedData.grand_total ??
+    parsedData.total_amount ??
+    parsedData.total_paid;
+  return normalizeAmount(raw);
+}
+
+/**
+ * Memastikan 1 foto struk secara default dicatat sebagai 1 transaksi tunggal (Grand Total),
+ * kecuali jika user secara eksplisit meminta pemisahan item di caption.
+ */
+function consolidateReceiptTransactions({ validTransactions = [], parsedData = {}, captionText = '' } = {}) {
+  if (!Array.isArray(validTransactions) || validTransactions.length === 0) {
+    return [];
+  }
+  if (shouldSplitReceiptItems(captionText)) {
+    return validTransactions;
+  }
+
+  const receiptTotal = getParsedReceiptTotal(parsedData);
+
+  if (validTransactions.length === 1) {
+    const single = validTransactions[0];
+    if (receiptTotal && receiptTotal !== single.amount) {
+      return [{ ...single, amount: receiptTotal }];
+    }
+    return validTransactions;
+  }
+
+  const totalLineItems = validTransactions.filter((t) => RECEIPT_TOTAL_NOTE_PATTERN.test(String(t.note || '').trim()));
+  const detailItems = validTransactions.filter(
+    (t) =>
+      !RECEIPT_TOTAL_NOTE_PATTERN.test(String(t.note || '').trim()) &&
+      !RECEIPT_SUBTOTAL_NOTE_PATTERN.test(String(t.note || '').trim())
+  );
+  const nonFeeItems = detailItems.filter((t) => !RECEIPT_FEE_NOTE_PATTERN.test(String(t.note || '').trim()));
+
+  let consolidatedAmount = receiptTotal;
+  if (!consolidatedAmount && totalLineItems.length > 0) {
+    consolidatedAmount = totalLineItems[totalLineItems.length - 1].amount;
+  }
+  if (!consolidatedAmount) {
+    const sumSource = detailItems.length > 0 ? detailItems : validTransactions;
+    const sum = sumSource.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+    consolidatedAmount = Math.round(sum * 100) / 100;
+  }
+
+  let incomeSum = 0;
+  let expenseSum = 0;
+  const typeSource = detailItems.length > 0 ? detailItems : validTransactions;
+  for (const tx of typeSource) {
+    if (tx.type === 'pemasukan') {
+      incomeSum += Number(tx.amount) || 0;
+    } else {
+      expenseSum += Number(tx.amount) || 0;
+    }
+  }
+  const consolidatedType = incomeSum > expenseSum ? 'pemasukan' : 'pengeluaran';
+
+  const categorySource =
+    nonFeeItems.length > 0
+      ? nonFeeItems
+      : detailItems.length > 0
+        ? detailItems
+        : validTransactions;
+  const catTotals = new Map();
+  for (const tx of categorySource) {
+    const cat = normalizeCategory(tx.category, consolidatedType);
+    catTotals.set(cat, (catTotals.get(cat) || 0) + (Number(tx.amount) || 0));
+  }
+
+  const specificCats = [...catTotals.entries()].filter(([cat]) => cat !== 'Lainnya');
+  const rankedCats = (specificCats.length > 0 ? specificCats : [...catTotals.entries()]).sort(
+    (a, b) => b[1] - a[1]
+  );
+  const consolidatedCategory = rankedCats.length > 0 ? rankedCats[0][0] : 'Lainnya';
+
+  const noteSource =
+    nonFeeItems.length > 0
+      ? nonFeeItems
+      : detailItems.length > 0
+        ? detailItems
+        : validTransactions;
+  const uniqueNotes = [];
+  const seenNoteKeys = new Set();
+  for (const tx of noteSource) {
+    const cleanNote = String(tx.note || '').trim();
+    if (!cleanNote) continue;
+    const normKey = cleanNote.toLowerCase();
+    if (!seenNoteKeys.has(normKey)) {
+      seenNoteKeys.add(normKey);
+      uniqueNotes.push(cleanNote);
+    }
+  }
+
+  const MAX_NOTE_ITEMS = 4;
+  let consolidatedNote = 'Scan Struk Otomatis';
+  if (uniqueNotes.length > MAX_NOTE_ITEMS) {
+    consolidatedNote = `${uniqueNotes.slice(0, MAX_NOTE_ITEMS).join(', ')} (+${uniqueNotes.length - MAX_NOTE_ITEMS} item lainnya)`;
+  } else if (uniqueNotes.length > 0) {
+    consolidatedNote = uniqueNotes.join(', ');
+  }
+
+  return [
+    {
+      amount: consolidatedAmount,
+      type: consolidatedType,
+      category: consolidatedCategory,
+      date: validTransactions[0].date,
+      note: consolidatedNote,
+    },
+  ];
 }
 
 function escapeUnescapedNewlinesInJsonStrings(str) {
@@ -1553,6 +1685,26 @@ function createBotController({
       rawTxList = [parsedData.transaction];
     } else if (parsedData.data && typeof parsedData.data === 'object' && !Array.isArray(parsedData.data)) {
       rawTxList = [parsedData.data];
+    } else if (
+      (parsedData.action === 'record' || parsedData.is_receipt === true) &&
+      (parsedData.amount !== undefined ||
+        parsedData.receipt_total !== undefined ||
+        parsedData.grand_total !== undefined ||
+        parsedData.total_amount !== undefined)
+    ) {
+      rawTxList = [
+        {
+          amount:
+            parsedData.receipt_total ??
+            parsedData.grand_total ??
+            parsedData.total_amount ??
+            parsedData.amount,
+          type: parsedData.type,
+          category: parsedData.category,
+          date: parsedData.date,
+          note: parsedData.note,
+        },
+      ];
     }
 
     const validTransactions = [];
@@ -1807,9 +1959,15 @@ function createBotController({
         downloadedBuffer = downloaded.buffer;
         downloadedMime = downloaded.mimeType;
 
+        const splitRequested = shouldSplitReceiptItems(text);
+        const receiptInstruction = splitRequested
+          ? 'User meminta di caption untuk memisahkan item pada struk ini. Ekstrak sesuai permintaan caption tersebut.'
+          : 'PENTING UNTUK FOTO STRUK: Catat keseluruhan struk menjadi TEPAT 1 transaksi tunggal di array "transactions" menggunakan nominal TOTAL AKHIR / GRAND TOTAL / PAID yang dibayar (sudah dikurangi voucher/diskon dan ditambah ongkir/pajak/biaya lainnya), serta isi "receipt_total" dengan angka total akhir tersebut. Jangan memecah rincian item menu atau ongkir/biaya layanan menjadi transaksi terpisah.';
+
         const imagePrompt =
           'Periksa gambar yang dikirim user beserta konteks di bawah. ' +
           'Jika gambar adalah struk/nota/invoice/bukti transfer yang sah, ekstrak data transaksinya (action="record", is_receipt=true). ' +
+          `${receiptInstruction} ` +
           'Jika gambar BUKAN bukti transaksi keuangan (misal setup PC, selfie, benda biasa), wajib set action="chat", is_receipt=false, transactions=[].\n\n' +
           promptParts;
 
@@ -1856,7 +2014,7 @@ function createBotController({
       if ((!parsedData || typeof parsedData !== 'object') && aiRawText) {
         try {
           const repairPrompt =
-            `Ubah respon berikut menjadi SATU objek JSON valid sesuai skema (action, reply, transactions) tanpa markdown atau teks tambahan.\n` +
+            `Ubah respon berikut menjadi SATU objek JSON valid sesuai skema (action, is_receipt, receipt_total, reply, transactions) tanpa markdown atau teks tambahan.\n` +
             `Konten user: ${text || '[Foto Struk]'}\n` +
             `Respon sebelumnya:\n${String(aiRawText).slice(0, 1200)}`;
           const repairResult = await callModelResilient(repairPrompt, { budgetMs: 12000 });
@@ -1955,7 +2113,14 @@ function createBotController({
         return;
       }
 
-      const validTransactions = extractValidTransactions(parsedData, now, text);
+      let validTransactions = extractValidTransactions(parsedData, now, text);
+      if (hasImage && parsedData.is_receipt !== false) {
+        validTransactions = consolidateReceiptTransactions({
+          validTransactions,
+          parsedData,
+          captionText: text,
+        });
+      }
 
       if (validTransactions.length > 0 && (parsedData.action === 'record' || (!parsedData.reply && parsedData.is_receipt !== false))) {
         if (hasImage && parsedData.is_receipt === false) {
@@ -2084,12 +2249,15 @@ function createBotController({
     handleUpdate,
     handleMessage,
     getUserSession,
+    consolidateReceiptTransactions,
+    shouldSplitReceiptItems,
   };
 }
 
 module.exports = {
   BOT_SYSTEM_INSTRUCTION,
   GEMINI_MODEL_CANDIDATES,
+  consolidateReceiptTransactions,
   createBotController,
   createGeminiModel,
   createSafetySettings,
@@ -2121,6 +2289,7 @@ module.exports = {
   resolveTransactionTimestamp,
   sendLongMessage,
   sendSafeMessage,
+  shouldSplitReceiptItems,
   splitTelegramMessage,
   stripTrailingJsonCommas,
   uploadReceiptToSupabase,

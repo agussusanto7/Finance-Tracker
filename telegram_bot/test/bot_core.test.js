@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  consolidateReceiptTransactions,
   createBotController,
   createGeminiModel,
   buildAiFinancialContext,
@@ -19,6 +20,7 @@ const {
   parseDateStringWib,
   parseTransactionsFallback,
   resolveTransactionTimestamp,
+  shouldSplitReceiptItems,
   splitTelegramMessage,
 } = require('../lib/bot_core');
 
@@ -999,4 +1001,188 @@ test('formatMonthlySummaryFooter separates negative monthly Selisih from positiv
   assert.match(footer, /Pemasukan: Rp0/);
   assert.match(footer, /Selisih: -Rp289\.260/);
   assert.match(footer, /\n\n💰 \*Total Saldo \(Semua Waktu\):\* Rp1\.710\.740/);
+});
+
+test('Multi-item receipt photo (ShopeeFood + discount voucher) consolidates into 1 transaction with Grand Total', async () => {
+  const db = createMockFirestore({
+    users: { user_1: { _profile: { name: 'Agus' }, _txs: new Map() } },
+    telegram_sessions: { '999': { uid: 'user_1', recent_chat: [] } },
+  });
+  const bot = createMockBot();
+  const capturedPrompts = [];
+
+  const fetchImpl = async (url) => {
+    if (url.includes('/storage/v1/object/receipts/')) {
+      return { ok: true };
+    }
+    return {
+      ok: true,
+      headers: { get: () => 'image/jpeg' },
+      async arrayBuffer() {
+        return new Uint8Array([1, 2, 3]).buffer;
+      },
+    };
+  };
+
+  // Simulasi AI yang masih memecah struk ShopeeFood jadi 7 item + memberi receipt_total Rp98.700 (setelah voucher -Rp15.300)
+  const model = {
+    async generateContent(input) {
+      capturedPrompts.push(Array.isArray(input) ? input[0] : input);
+      return {
+        response: {
+          candidates: [{ finishReason: 'STOP' }],
+          text: () =>
+            JSON.stringify({
+              action: 'record',
+              is_receipt: true,
+              receipt_total: 98700,
+              transactions: [
+                { amount: 50000, type: 'pengeluaran', category: 'Makanan', date: null, note: 'Fire Wings 6pcs' },
+                { amount: 34000, type: 'pengeluaran', category: 'Makanan', date: null, note: 'Fire Chicken 1pcs' },
+                { amount: 18000, type: 'pengeluaran', category: 'Makanan', date: null, note: 'Pink Lava Large' },
+                { amount: 2500, type: 'pengeluaran', category: 'Transportasi', date: null, note: 'Biaya Pengiriman' },
+                { amount: 3500, type: 'pengeluaran', category: 'Lainnya', date: null, note: 'Biaya Layanan' },
+                { amount: 2000, type: 'pengeluaran', category: 'Lainnya', date: null, note: 'Biaya Lain-lain' },
+                { amount: 4000, type: 'pengeluaran', category: 'Lainnya', date: null, note: 'Biaya Pengemasan' },
+              ],
+            }),
+        },
+      };
+    },
+  };
+
+  const controller = createBotController({
+    db,
+    bot,
+    model,
+    fetchImpl,
+    env: { SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_ANON_KEY: 'anon' },
+    nowFn: () => new Date('2026-11-30T13:50:00.000Z'), // 20:50 WIB
+    logger: { log() {}, error() {} },
+  });
+
+  await controller.handleUpdate({
+    update_id: 60,
+    message: {
+      message_id: 700,
+      chat: { id: 999 },
+      photo: [{ file_id: 'shopeefood_receipt' }],
+    },
+  });
+
+  // Prompt harus memerintahkan 1 struk = 1 transaksi Grand Total
+  assert.match(capturedPrompts[0], /PENTING UNTUK FOTO STRUK/);
+  assert.doesNotMatch(capturedPrompts[0], /SAMPEL RIWAYAT TRANSAKSI/);
+
+  // Hanya 1 transaksi tersimpan di Firestore (tidak jadi 7 duplikat di Galeri)
+  const savedTxs = [...db._store.users.get('user_1')._txs.values()];
+  assert.equal(savedTxs.length, 1);
+  assert.equal(savedTxs[0].amount, 98700);
+  assert.equal(savedTxs[0].type, 'pengeluaran');
+  assert.equal(savedTxs[0].category, 'Makanan');
+  assert.equal(savedTxs[0].note, 'Fire Wings 6pcs, Fire Chicken 1pcs, Pink Lava Large');
+  assert.ok(savedTxs[0].image_path.includes('/receipts/user_1/'));
+
+  const replyText = bot.sentMessages[bot.sentMessages.length - 1].text;
+  assert.match(replyText, /✅ \*Transaksi Berhasil Dicatat!\*/);
+  assert.doesNotMatch(replyText, /7 Transaksi/);
+  assert.match(replyText, /Rp98\.700/);
+  assert.match(replyText, /Pengeluaran: Rp98\.700/);
+});
+
+test('Receipt photo splits only when user explicitly asks in caption, and helper handles missing receipt_total safely', async () => {
+  const db = createMockFirestore({
+    users: { user_1: { _profile: { name: 'Agus' }, _txs: new Map() } },
+    telegram_sessions: { '999': { uid: 'user_1', recent_chat: [] } },
+  });
+  const bot = createMockBot();
+  const fetchImpl = async () => ({
+    ok: true,
+    headers: { get: () => 'image/jpeg' },
+    async arrayBuffer() {
+      return new Uint8Array([1, 2]).buffer;
+    },
+  });
+
+  const model = {
+    async generateContent() {
+      return {
+        response: {
+          candidates: [{ finishReason: 'STOP' }],
+          text: () =>
+            JSON.stringify({
+              action: 'record',
+              is_receipt: true,
+              transactions: [
+                { amount: 50000, type: 'pengeluaran', category: 'Makanan', note: 'Fire Wings 6pcs' },
+                { amount: 34000, type: 'pengeluaran', category: 'Makanan', note: 'Fire Chicken 1pcs' },
+              ],
+            }),
+        },
+      };
+    },
+  };
+
+  const controller = createBotController({
+    db,
+    bot,
+    model,
+    fetchImpl,
+    nowFn: () => new Date('2026-12-02T07:00:00.000Z'),
+    logger: { log() {}, error() {} },
+  });
+
+  await controller.handleUpdate({
+    update_id: 61,
+    message: {
+      message_id: 701,
+      chat: { id: 999 },
+      caption: 'tolong pisahkan per item',
+      photo: [{ file_id: 'split_photo' }],
+    },
+  });
+
+  assert.equal(db._store.users.get('user_1')._txs.size, 2);
+
+  // Unit check direct helper behaviors
+  assert.equal(shouldSplitReceiptItems('1 struk makan siang'), false);
+  assert.equal(shouldSplitReceiptItems('pisahkan per item'), true);
+  assert.equal(shouldSplitReceiptItems('2 struk belanja'), true);
+
+  // Subtotal + Total Pembayaran tanpa field receipt_total tidak boleh double count
+  const noDoubleCount = consolidateReceiptTransactions({
+    validTransactions: [
+      { amount: 50000, type: 'pengeluaran', category: 'Makanan', date: '2026-12-02 14:00:00', note: 'Menu A' },
+      { amount: 52000, type: 'pengeluaran', category: 'Makanan', date: '2026-12-02 14:00:00', note: 'Menu B' },
+      { amount: 102000, type: 'pengeluaran', category: 'Makanan', date: '2026-12-02 14:00:00', note: 'Subtotal Pesanan' },
+      { amount: 98700, type: 'pengeluaran', category: 'Makanan', date: '2026-12-02 14:00:00', note: 'Total Pembayaran' },
+    ],
+  });
+  assert.equal(noDoubleCount.length, 1);
+  assert.equal(noDoubleCount[0].amount, 98700);
+  assert.equal(noDoubleCount[0].note, 'Menu A, Menu B');
+
+  // 5+ items diringkas rapi tanpa receipt_total
+  const manyItems = consolidateReceiptTransactions({
+    validTransactions: [
+      { amount: 10000, type: 'pengeluaran', category: 'Belanja', date: '2026-12-02 14:00:00', note: 'Item 1' },
+      { amount: 15000, type: 'pengeluaran', category: 'Belanja', date: '2026-12-02 14:00:00', note: 'Item 2' },
+      { amount: 20000, type: 'pengeluaran', category: 'Belanja', date: '2026-12-02 14:00:00', note: 'Item 3' },
+      { amount: 5000, type: 'pengeluaran', category: 'Belanja', date: '2026-12-02 14:00:00', note: 'Item 4' },
+      { amount: 8000, type: 'pengeluaran', category: 'Belanja', date: '2026-12-02 14:00:00', note: 'Item 5' },
+    ],
+  });
+  assert.equal(manyItems.length, 1);
+  assert.equal(manyItems[0].amount, 58000);
+  assert.equal(manyItems[0].note, 'Item 1, Item 2, Item 3, Item 4 (+1 item lainnya)');
+
+  // Single item subtotal dikoreksi oleh receipt_total
+  const fixedSingle = consolidateReceiptTransactions({
+    validTransactions: [
+      { amount: 102000, type: 'pengeluaran', category: 'Makanan', date: '2026-12-02 14:00:00', note: 'Richeese' },
+    ],
+    parsedData: { receipt_total: 98700 },
+  });
+  assert.equal(fixedSingle.length, 1);
+  assert.equal(fixedSingle[0].amount, 98700);
 });
