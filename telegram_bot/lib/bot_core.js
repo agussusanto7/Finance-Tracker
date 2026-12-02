@@ -1054,6 +1054,7 @@ function formatMonthlySummaryFooter(allTransactions, now = new Date()) {
   const { startDate, endDate } = getCurrentWibMonthRange(now);
   const monthTxs = filterTransactions(allTransactions, { startDate, endDate });
   const monthTotals = computeTotals(monthTxs);
+  const allTimeTotals = computeTotals(allTransactions);
   const monthLabel = `${MONTHS_FULL_ID[nowParts.month - 1]} ${nowParts.year}`;
 
   return (
@@ -1061,7 +1062,8 @@ function formatMonthlySummaryFooter(allTransactions, now = new Date()) {
     `📅 *Bulan Ini (${escapeMarkdown(monthLabel)}):*\n` +
     `🔴 Pengeluaran: ${formatRupiah(monthTotals.totalExpense)}\n` +
     `🟢 Pemasukan: ${formatRupiah(monthTotals.totalIncome)}\n` +
-    `💵 Selisih: ${formatRupiah(monthTotals.balance)}`
+    `💵 Selisih: ${formatRupiah(monthTotals.balance)}\n\n` +
+    `💰 *Total Saldo (Semua Waktu):* ${formatRupiah(allTimeTotals.balance)}`
   );
 }
 

@@ -860,6 +860,7 @@ test('Confirmation message includes accurate Bulan Ini summary (excluding previo
   assert.match(lastMsg.text, /Pengeluaran: Rp99\.320/); // 9.000 + 90.320
   assert.match(lastMsg.text, /Pemasukan: Rp2\.000\.000/); // Okt tidak ikut
   assert.match(lastMsg.text, /Selisih: Rp1\.900\.680/);
+  assert.match(lastMsg.text, /\n\n💰 \*Total Saldo \(Semua Waktu\):\* Rp6\.900\.680/); // Termasuk Okt Rp5jt
 
   // Prompt foto harus ringkas (tanpa menyisipkan daftar sampel riwayat)
   assert.doesNotMatch(capturedPrompts[0], /SAMPEL RIWAYAT TRANSAKSI/);
@@ -979,4 +980,23 @@ test('parseTransactionsFallback supports bare amounts after words ending in n/o 
   assert.deepEqual(parseTransactionsFallback('beli 2 gelas pada 26 Nov 2026', now), []);
   assert.equal(normalizeAmount('1.5jt'), 1500000);
   assert.equal(normalizeAmount('25rb'), 25000);
+});
+
+
+test('formatMonthlySummaryFooter separates negative monthly Selisih from positive all-time Total Saldo', () => {
+  const decNow = new Date('2026-12-02T04:42:00.000Z'); // 11:42 WIB
+  const footer = formatMonthlySummaryFooter(
+    [
+      { amount: 2000000, type: 'pemasukan', category: 'Gaji', dateOnly: '2026-11-15' },
+      { amount: 112060, type: 'pengeluaran', category: 'Makanan', dateOnly: '2026-12-01' },
+      { amount: 177200, type: 'pengeluaran', category: 'Belanja', dateOnly: '2026-12-02' },
+    ],
+    decNow
+  );
+
+  assert.match(footer, /Bulan Ini \(Desember 2026\)/);
+  assert.match(footer, /Pengeluaran: Rp289\.260/);
+  assert.match(footer, /Pemasukan: Rp0/);
+  assert.match(footer, /Selisih: -Rp289\.260/);
+  assert.match(footer, /\n\n💰 \*Total Saldo \(Semua Waktu\):\* Rp1\.710\.740/);
 });

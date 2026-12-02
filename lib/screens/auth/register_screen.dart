@@ -144,8 +144,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty)
+                            if (value == null || value.isEmpty) {
                               return 'Nama tidak boleh kosong';
+                            }
                             return null;
                           },
                         ),
@@ -163,10 +164,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty)
+                            if (value == null || value.isEmpty) {
                               return 'Email tidak boleh kosong';
-                            if (!value.contains('@'))
+                            }
+                            if (!value.contains('@')) {
                               return 'Masukkan email yang valid';
+                            }
                             return null;
                           },
                         ),
@@ -194,8 +197,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty)
+                            if (value == null || value.isEmpty) {
                               return 'Kata sandi tidak boleh kosong';
+                            }
                             if (value.length < 6) return 'Minimal 6 karakter';
                             return null;
                           },
@@ -225,8 +229,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           validator: (value) {
-                            if (value != _passwordController.text)
+                            if (value != _passwordController.text) {
                               return 'Kata sandi tidak cocok';
+                            }
                             return null;
                           },
                         ),
